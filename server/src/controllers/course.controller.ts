@@ -359,3 +359,61 @@ export async function enroll(req: Request, res: Response) {
 
   res.json({ success: true, message: "Enrolled — payment flow lands in Week 3 (see ROADMAP.md)" });
 }
+
+/**
+ * Loads a course for a learner's progress call. Returns the course, or sends
+ * the error response and returns null. Missing, malformed-id and draft all
+ * give the same 404 (like `enroll`) so ids can't be probed; a published course
+ * the caller isn't enrolled in is a 403 — it is visible in the public catalog,
+ * so there is nothing to hide.
+ */
+async function enrolledCourseOr(req: Request, res: Response): Promise<ICourse | null> {
+  const course = Types.ObjectId.isValid(req.params.id) ? await Course.findById(req.params.id) : null;
+  if (!course || course.status !== "published") {
+    res.status(404).json({ success: false, message: "Course not found" });
+    return null;
+  }
+  if (!course.students.some((s) => String(s) === req.user!.id)) {
+    res.status(403).json({ success: false, message: "Enroll in this course to track progress" });
+    return null;
+  }
+  return course;
+}
+
+/**
+ * Progress is computed against the course's CURRENT lessons: completed ids of
+ * lessons an instructor later deleted are ignored, so percent never exceeds 100.
+ */
+async function progressPayload(course: ICourse, userId: string) {
+  const user = await User.findById(userId);
+  const done = new Set((user?.completedLessons ?? []).map(String));
+  const completedLessonIds = course.lessons.map((l) => String(l._id)).filter((id) => done.has(id));
+  const total = course.lessons.length;
+  return {
+    success: true,
+    completedLessonIds,
+    completed: completedLessonIds.length,
+    total,
+    percent: total ? Math.round((completedLessonIds.length / total) * 100) : 0,
+  };
+}
+
+export async function getProgress(req: Request, res: Response) {
+  const course = await enrolledCourseOr(req, res);
+  if (!course) return;
+  res.json(await progressPayload(course, req.user!.id));
+}
+
+/** Idempotent mark/unmark ($addToSet / $pull), so repeated clicks are harmless. */
+export const setLessonCompletion = (complete: boolean) => async (req: Request, res: Response) => {
+  const course = await enrolledCourseOr(req, res);
+  if (!course) return;
+  const lesson = Types.ObjectId.isValid(req.params.lessonId)
+    ? course.lessons.find((l) => String(l._id) === req.params.lessonId)
+    : undefined;
+  if (!lesson) return res.status(404).json({ success: false, message: "Lesson not found" });
+  await User.findByIdAndUpdate(req.user!.id, {
+    [complete ? "$addToSet" : "$pull"]: { completedLessons: lesson._id },
+  });
+  res.json(await progressPayload(course, req.user!.id));
+};

@@ -17,7 +17,8 @@ secret, a paid service or an owner decision.
 - [x] Catalog search waits for a short pause in typing instead of querying on every keystroke
 - [x] Catalog loading state does not flash the empty message (already shipped), and the error panel has a Retry button
 - [x] Course page error state has a "Back to catalog" link and a Retry button
-- [ ] Lesson completion tracking: user can mark lessons done and see progress % per course
+- [x] Lesson completion API: enrolled user can mark/unmark lessons done and read progress % per course (`PUT/DELETE /courses/:id/lessons/:lessonId/complete`, `GET /courses/:id/progress`)
+- [ ] Lesson completion UI: checkbox per lesson on the course page and a progress bar on dashboard cards, using the progress API
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
 - [ ] Ratings & reviews: model, endpoints, UI
 

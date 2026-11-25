@@ -8,6 +8,7 @@ export interface IUser extends Document {
   password: string; // bcrypt hash
   role: UserRole;
   enrolledCourses: Types.ObjectId[];
+  completedLessons: Types.ObjectId[]; // ids of embedded lesson subdocs
   createdAt: Date;
   updatedAt: Date;
 }
@@ -19,6 +20,7 @@ const userSchema = new Schema<IUser>(
     password: { type: String, required: true, select: false },
     role: { type: String, enum: ["student", "instructor"], default: "student" },
     enrolledCourses: [{ type: Schema.Types.ObjectId, ref: "Course" }],
+    completedLessons: [{ type: Schema.Types.ObjectId }],
   },
   { timestamps: true }
 );
