@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { api, ApiCourse } from "../lib/api";
+import { api, ApiCourse, Progress } from "../lib/api";
 import { formatDuration, totalMinutes } from "../lib/format";
 import { AppDispatch, RootState } from "../store/store";
 import { refreshUser } from "../store/authSlice";
@@ -15,11 +15,25 @@ export default function CourseDetails() {
   const [msg, setMsg] = useState("");
   const [enrolling, setEnrolling] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [toggling, setToggling] = useState(false);
+  const [progressErr, setProgressErr] = useState("");
   useDocumentTitle(course?.title ?? "Course");
+  const enrolled = !!user?.enrolledCourses.some((c) => c._id === id);
 
   useEffect(() => {
     if (id) api.course(id).then((d) => setCourse(d.course)).catch((e) => setMsg(e.message));
   }, [id, attempt]);
+
+  // Progress is secondary to the course content: a failed load just leaves
+  // plain lessons (no checkboxes) instead of an error panel.
+  useEffect(() => {
+    setProgress(null);
+    if (!id || !enrolled) return;
+    let stale = false;
+    api.progress(id).then((p) => { if (!stale) setProgress(p); }).catch(() => {});
+    return () => { stale = true; };
+  }, [id, enrolled]);
 
   if (!course) {
     if (!msg) return <main className="mx-auto max-w-4xl px-5 py-16">Loading…</main>;
@@ -54,7 +68,19 @@ export default function CourseDetails() {
     }
   }
 
-  const enrolled = !!user?.enrolledCourses.some((c) => c._id === course._id);
+  async function onToggle(lessonId: string, done: boolean) {
+    setToggling(true);
+    setProgressErr("");
+    try {
+      // The server's answer is the new state — no optimistic update.
+      setProgress(await api.setLessonDone(course!._id, lessonId, done));
+    } catch (e) {
+      setProgressErr((e as Error).message);
+    } finally {
+      setToggling(false);
+    }
+  }
+
   const mins = totalMinutes(course.lessons);
 
   return (
@@ -85,10 +111,26 @@ export default function CourseDetails() {
       {msg && <p className="mt-4 text-sm text-amber">{msg}</p>}
 
       <h2 className="mt-12 text-xl font-bold text-cream">What's inside</h2>
+      {progress && (
+        <div className="mt-4">
+          <div role="progressbar" aria-label="Course progress" aria-valuemin={0} aria-valuemax={100}
+            aria-valuenow={progress.percent} className="h-2 overflow-hidden rounded-full bg-panel">
+            <div className="h-full bg-amber" style={{ width: `${progress.percent}%` }} />
+          </div>
+          <p className="mt-2 text-sm">{progress.completed} of {progress.total} lessons done · {progress.percent}%</p>
+        </div>
+      )}
+      {progressErr && <p role="alert" className="mt-2 text-sm text-amber">{progressErr}</p>}
       <ul className="mt-4 space-y-2">
         {course.lessons.map((l, i) => (
-          <li key={i} className="flex justify-between rounded-xl border border-edge bg-panel px-4 py-3 text-sm">
-            <span className="text-cream">{i + 1}. {l.title}</span>
+          <li key={l._id} className="flex items-center justify-between gap-3 rounded-xl border border-edge bg-panel px-4 py-3 text-sm">
+            {progress && (
+              <input type="checkbox" aria-label={`Mark "${l.title}" as done`} disabled={toggling}
+                checked={progress.completedLessonIds.includes(l._id)}
+                onChange={(e) => onToggle(l._id, e.target.checked)}
+                className="h-4 w-4 accent-amber" />
+            )}
+            <span className="flex-1 text-cream">{i + 1}. {l.title}</span>
             <span>{l.durationMin} min</span>
           </li>
         ))}

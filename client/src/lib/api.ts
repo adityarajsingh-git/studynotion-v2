@@ -28,6 +28,9 @@ export interface ApiCourse {
   status: "draft" | "published";
 }
 
+/** Learner progress for one course; the server recomputes it on every call. */
+export interface Progress { completedLessonIds: string[]; completed: number; total: number; percent: number }
+
 /** Body for POST /courses — the server's required create fields. */
 export interface CoursePayload {
   title: string;
@@ -86,6 +89,9 @@ export const api = {
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
   categories: () => request<{ categories: { _id: string; name: string }[] }>("/categories"),
   enroll: (id: string) => request<{ message: string }>(`/courses/${id}/enroll`, { method: "POST" }),
+  progress: (id: string) => request<Progress>(`/courses/${id}/progress`),
+  setLessonDone: (courseId: string, lessonId: string, done: boolean) =>
+    request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
 
   // ——— Instructor course builder ———
   // All authenticated: request() already attaches the Bearer token, so these

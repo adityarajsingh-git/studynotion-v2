@@ -130,6 +130,7 @@ describe("CourseDetails", () => {
 
   it("shows an enrolled state instead of the Enroll button for an owned course", async () => {
     vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockRejectedValue(new Error("down"));
 
     renderDetails(makeStore({
       user: aUser({ enrolledCourses: [{ _id: "c1", title: "React from Zero", price: 499, thumbnailColor: "#d9a54f" }] }),
@@ -139,5 +140,56 @@ describe("CourseDetails", () => {
     expect(await screen.findByText(/You're enrolled/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Go to dashboard/ })).toHaveAttribute("href", "/dashboard");
     expect(screen.queryByRole("button", { name: /Enroll/i })).not.toBeInTheDocument();
+  });
+
+  const enrolledStore = () => makeStore({
+    user: aUser({ enrolledCourses: [{ _id: "c1", title: "React from Zero", price: 499, thumbnailColor: "#d9a54f" }] }),
+    booted: true,
+  });
+  const prog = (ids: string[]) => ({ completedLessonIds: ids, completed: ids.length, total: 2, percent: ids.length * 50 });
+
+  it("shows checkboxes and a progress bar for an enrolled learner and toggles a lesson", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockResolvedValue(prog(["l1"]));
+    const toggle = vi.spyOn(api, "setLessonDone").mockResolvedValue(prog(["l1", "l2"]));
+
+    renderDetails(enrolledStore());
+
+    const bar = await screen.findByRole("progressbar");
+    expect(bar).toHaveAttribute("aria-valuenow", "50");
+    expect(screen.getByText(/1 of 2 lessons done/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Intro/ })).toBeChecked();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: /Hooks/ }));
+
+    expect(toggle).toHaveBeenCalledWith("c1", "l2", true);
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100"));
+    expect(screen.getByRole("checkbox", { name: /Hooks/ })).toBeChecked();
+  });
+
+  it("shows no checkboxes to a non-enrolled user and does not fetch progress", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    const spy = vi.spyOn(api, "progress");
+
+    renderDetails();
+
+    await screen.findByText("1. Intro");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("keeps the old state and reports an error when a toggle fails", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockResolvedValue(prog([]));
+    vi.spyOn(api, "setLessonDone").mockRejectedValue(new Error("Network down"));
+
+    renderDetails(enrolledStore());
+
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Intro/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
+    expect(screen.getByRole("checkbox", { name: /Intro/ })).not.toBeChecked();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 });
