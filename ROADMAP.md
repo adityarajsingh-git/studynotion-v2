@@ -19,7 +19,7 @@ secret, a paid service or an owner decision.
 - [x] Course page error state has a "Back to catalog" link and a Retry button
 - [x] Lesson completion API: enrolled user can mark/unmark lessons done and read progress % per course (`PUT/DELETE /courses/:id/lessons/:lessonId/complete`, `GET /courses/:id/progress`)
 - [x] Lesson completion UI: checkbox per lesson and a progress bar on the course page, using the progress API
-- [ ] Dashboard cards show a progress bar (needs a batch progress endpoint first — one call per enrolled course is too chatty)
+- [x] Dashboard cards show a progress bar, fed by one batch endpoint (`GET /courses/progress/mine`)
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
 - [ ] Ratings & reviews: model, endpoints, UI
 

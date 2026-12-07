@@ -417,3 +417,21 @@ export const setLessonCompletion = (complete: boolean) => async (req: Request, r
   });
   res.json(await progressPayload(course, req.user!.id));
 };
+
+/**
+ * Batch progress for the dashboard: one call for every course the caller is
+ * enrolled in, instead of one /progress request per card. Draft courses and
+ * ids of deleted courses are skipped, matching what `enrolledCourseOr` hides.
+ */
+export async function getMyProgress(req: Request, res: Response) {
+  const user = await User.findById(req.user!.id);
+  const done = new Set((user?.completedLessons ?? []).map(String));
+  const courses = await Course.find({ _id: { $in: user?.enrolledCourses ?? [] }, status: "published" });
+  const progress: Record<string, { completed: number; total: number; percent: number }> = {};
+  for (const c of courses) {
+    const total = c.lessons.length;
+    const completed = c.lessons.filter((l) => done.has(String(l._id))).length;
+    progress[String(c._id)] = { completed, total, percent: total ? Math.round((completed / total) * 100) : 0 };
+  }
+  res.json({ success: true, progress });
+}

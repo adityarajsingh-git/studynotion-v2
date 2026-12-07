@@ -47,12 +47,35 @@ describe("Dashboard", () => {
   // Regression: this is what the login-response bug broke — a user with
   // enrollments saw the empty state until they hard-reloaded.
   it("renders enrolled courses when the session carries them", () => {
+    vi.spyOn(api, "myProgress").mockResolvedValue({ progress: {} });
     renderAs(withCourses);
 
     expect(screen.queryByText(/Nothing yet/)).not.toBeInTheDocument();
     expect(screen.getByText("React from Zero")).toBeInTheDocument();
     expect(screen.getByText("MongoDB Modelling")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /React from Zero/ })).toHaveAttribute("href", "/courses/c1");
+  });
+
+  it("shows a progress bar per course from one batch call", async () => {
+    const spy = vi.spyOn(api, "myProgress").mockResolvedValue({
+      progress: { c1: { completed: 1, total: 4, percent: 25 } },
+    });
+    renderAs(withCourses);
+
+    const bar = await screen.findByRole("progressbar", { name: /Progress in React from Zero/ });
+    expect(bar).toHaveAttribute("aria-valuenow", "25");
+    expect(screen.getByText("25% complete")).toBeInTheDocument();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("still lists courses when the progress call fails", async () => {
+    vi.spyOn(api, "myProgress").mockRejectedValue(new Error("down"));
+    renderAs(withCourses);
+
+    expect(screen.getByText("React from Zero")).toBeInTheDocument();
+    await Promise.resolve();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 });
 

@@ -2,7 +2,7 @@ import { Router } from "express";
 import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
   addLesson, updateLesson, deleteLesson, reorderLessons, enroll,
-  getProgress, setLessonCompletion,
+  getProgress, setLessonCompletion, getMyProgress,
 } from "../controllers/course.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -12,6 +12,8 @@ r.get("/", asyncHandler(listCourses));
 // MUST be registered before "/:id" — Express matches routes in order, so a
 // later "/mine" would be swallowed by the id param and 404 as a bad ObjectId.
 r.get("/mine", requireAuth, requireRole("instructor"), asyncHandler(getMyCourses));
+// Two path segments, so "/:id" can't swallow it, but keep it with the other fixed paths.
+r.get("/progress/mine", requireAuth, asyncHandler(getMyProgress));
 r.get("/:id", optionalAuth, asyncHandler(getCourse));
 r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
 // Role gate first (any instructor), then the controller's ownership check

@@ -90,6 +90,8 @@ export const api = {
   categories: () => request<{ categories: { _id: string; name: string }[] }>("/categories"),
   enroll: (id: string) => request<{ message: string }>(`/courses/${id}/enroll`, { method: "POST" }),
   progress: (id: string) => request<Progress>(`/courses/${id}/progress`),
+  myProgress: () =>
+    request<{ progress: Record<string, Pick<Progress, "completed" | "total" | "percent">> }>("/courses/progress/mine"),
   setLessonDone: (courseId: string, lessonId: string, done: boolean) =>
     request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
 

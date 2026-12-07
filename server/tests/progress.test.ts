@@ -61,4 +61,23 @@ describe("lesson progress", () => {
       (await request(app).put(url(course._id, "64b0c0ffee0000000000dead")).set(auth(s.token))).status
     ).toBe(404);
   });
+
+  it("batch endpoint reports every enrolled published course and needs auth", async () => {
+    const a = await seed();
+    const b = await seed();
+    const s = await makeUser(app);
+    await request(app).post(`/api/v2/courses/${a.course._id}/enroll`).set(auth(s.token));
+    await request(app).post(`/api/v2/courses/${b.course._id}/enroll`).set(auth(s.token));
+    await request(app).put(url(a.course._id, a.ids[0])).set(auth(s.token));
+    await request(app).put(url(a.course._id, a.ids[1])).set(auth(s.token));
+
+    const res = await request(app).get("/api/v2/courses/progress/mine").set(auth(s.token));
+    expect(res.status).toBe(200);
+    expect(res.body.progress[String(a.course._id)]).toEqual({ completed: 2, total: 4, percent: 50 });
+    expect(res.body.progress[String(b.course._id)]).toEqual({ completed: 0, total: 4, percent: 0 });
+
+    const fresh = await makeUser(app);
+    expect((await request(app).get("/api/v2/courses/progress/mine").set(auth(fresh.token))).body.progress).toEqual({});
+    expect((await request(app).get("/api/v2/courses/progress/mine")).status).toBe(401);
+  });
 });

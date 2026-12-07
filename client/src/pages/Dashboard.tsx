@@ -78,13 +78,23 @@ function InstructorCourses() {
   );
 }
 
-/** The pre-Commit-11 student dashboard, unchanged. */
+/** Student dashboard. Progress is secondary: if the batch call fails the
+ * cards simply render without a bar, like the course page does. */
 function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string; price: number; thumbnailColor: string }[] }) {
+  const [progress, setProgress] = useState<Record<string, { percent: number }>>({});
+
+  useEffect(() => {
+    if (enrolled.length === 0) return;
+    let stale = false;
+    api.myProgress().then((d) => { if (!stale) setProgress(d.progress); }).catch(() => {});
+    return () => { stale = true; };
+  }, [enrolled.length]);
+
   return (
     <>
       <h2 className="mt-10 text-xl font-bold text-cream">Your courses</h2>
       {enrolled.length === 0 ? (
-        <p className="mt-3">Nothing yet — <Link to="/courses" className="text-amber hover:underline">browse the catalog</Link> and enroll. (Progress tracking lands in Week 2 — see ROADMAP.md.)</p>
+        <p className="mt-3">Nothing yet — <Link to="/courses" className="text-amber hover:underline">browse the catalog</Link> and enroll.</p>
       ) : (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {enrolled.map((c) => (
@@ -92,6 +102,15 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
               <div className="mb-3 h-2 rounded-full" style={{ background: c.thumbnailColor }} />
               <div className="font-semibold text-cream">{c.title}</div>
               <div className="mt-1 text-sm">₹{c.price}</div>
+              {progress[c._id] && (
+                <div className="mt-3">
+                  <div role="progressbar" aria-label={`Progress in ${c.title}`} aria-valuemin={0} aria-valuemax={100}
+                    aria-valuenow={progress[c._id].percent} className="h-2 overflow-hidden rounded-full bg-ink">
+                    <div className="h-full bg-amber" style={{ width: `${progress[c._id].percent}%` }} />
+                  </div>
+                  <p className="mt-1 text-xs">{progress[c._id].percent}% complete</p>
+                </div>
+              )}
             </Link>
           ))}
         </div>
