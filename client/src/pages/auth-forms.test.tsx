@@ -76,6 +76,18 @@ describe("Signup", () => {
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ role: "instructor" }));
   });
 
+  it("exposes the selected role via aria-pressed", async () => {
+    renderWithProviders(<Signup />);
+    const student = screen.getByRole("button", { name: "student" });
+    const instructor = screen.getByRole("button", { name: "instructor" });
+    expect(student).toHaveAttribute("aria-pressed", "true");
+    expect(instructor).toHaveAttribute("aria-pressed", "false");
+
+    await userEvent.click(instructor);
+    expect(student).toHaveAttribute("aria-pressed", "false");
+    expect(instructor).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("labels its inputs for assistive tech", () => {
     renderWithProviders(<Signup />);
     for (const l of ["Full name", "Email", "Password"]) expect(screen.getByLabelText(l)).toBeInTheDocument();

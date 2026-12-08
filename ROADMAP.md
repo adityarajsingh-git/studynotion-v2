@@ -30,7 +30,7 @@ secret, a paid service or an owner decision.
 - [x] Form errors are announced (`role="alert"`) and inputs have associated labels on login/signup
 - [x] Catalog ignores out-of-order responses: a slow older search can no longer overwrite newer results
 - [x] Expired token mid-session sends the user to login with a "session expired" message
-- [ ] Signup role toggle buttons expose their selected state to screen readers (`aria-pressed`)
+- [x] Signup role toggle buttons expose their selected state to screen readers (`aria-pressed`)
 - [ ] Login/signup show the field names visibly, not only as placeholders
 - [ ] Route changes move focus to the page heading so screen readers announce navigation
 - [ ] Course form warns before leaving with unsaved changes

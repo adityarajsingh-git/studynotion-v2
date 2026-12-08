@@ -37,7 +37,7 @@ export default function Signup() {
           className="w-full rounded-xl border border-edge bg-panel px-4 py-3 text-cream outline-none focus:border-amber" />
         <div className="flex gap-3">
           {(["student", "instructor"] as const).map((r) => (
-            <button type="button" key={r} onClick={() => setForm((f) => ({ ...f, role: r }))}
+            <button type="button" key={r} aria-pressed={form.role === r} onClick={() => setForm((f) => ({ ...f, role: r }))}
               className={`flex-1 rounded-xl border px-4 py-2.5 capitalize ${form.role === r ? "border-amber text-amber" : "border-edge hover:text-cream"}`}>
               {r}
             </button>
