@@ -22,12 +22,19 @@ secret, a paid service or an owner decision.
 - [x] Dashboard cards show a progress bar, fed by one batch endpoint (`GET /courses/progress/mine`)
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
 - [ ] Ratings & reviews: model, endpoints, UI
+- [ ] Instructor dashboard error state has a Retry button, like the catalog and course page
+- [ ] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)
 - [x] Form errors are announced (`role="alert"`) and inputs have associated labels on login/signup
 - [x] Catalog ignores out-of-order responses: a slow older search can no longer overwrite newer results
 - [x] Expired token mid-session sends the user to login with a "session expired" message
+- [ ] Signup role toggle buttons expose their selected state to screen readers (`aria-pressed`)
+- [ ] Login/signup show the field names visibly, not only as placeholders
+- [ ] Route changes move focus to the page heading so screen readers announce navigation
+- [ ] Course form warns before leaving with unsaved changes
+- [ ] Navbar collapses cleanly on narrow viewports
 
 ## Docs and quality
 - [x] README test counts and project structure match the current code
