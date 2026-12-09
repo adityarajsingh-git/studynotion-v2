@@ -21,13 +21,16 @@ function StatusBadge({ status }: { status: ApiCourse["status"] }) {
 function InstructorCourses() {
   const [courses, setCourses] = useState<ApiCourse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let stale = false;
     api
       .myCourses()
-      .then((data) => setCourses(data.courses))
-      .catch((err: Error) => setError(err.message));
-  }, []);
+      .then((data) => { if (!stale) setCourses(data.courses); })
+      .catch((err: Error) => { if (!stale) setError(err.message); });
+    return () => { stale = true; };
+  }, [attempt]);
 
   return (
     <>
@@ -42,7 +45,15 @@ function InstructorCourses() {
       </div>
 
       {error ? (
-        <p className="mt-3 text-red-400">Couldn't load your courses: {error}</p>
+        <div className="mt-3">
+          <p role="alert" className="text-red-400">Couldn't load your courses: {error}</p>
+          <button
+            onClick={() => { setError(null); setAttempt((n) => n + 1); }}
+            className="mt-3 rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink hover:bg-amber/90"
+          >
+            Retry
+          </button>
+        </div>
       ) : courses === null ? (
         <p className="mt-3">Loading your courses…</p>
       ) : courses.length === 0 ? (

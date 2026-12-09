@@ -103,7 +103,7 @@ comma-separated, no spaces around commas:
 
 ```bash
 cd server && npm test     # 116 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 136 tests — store, components, pages (Vitest + Testing Library)
+cd client && npm test     # 137 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the

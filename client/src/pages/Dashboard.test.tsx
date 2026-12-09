@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import Dashboard from "./Dashboard";
 import { api } from "../lib/api";
 import { aCourse, aUser, makeStore, renderWithProviders } from "../test/utils";
@@ -154,6 +155,21 @@ describe("Dashboard — instructor view", () => {
 
     expect(await screen.findByText(/Server exploded/)).toBeInTheDocument();
     expect(screen.queryByText(/No courses yet/)).not.toBeInTheDocument();
+  });
+
+  it("Retry refetches and shows the courses after a failure", async () => {
+    const spy = vi
+      .spyOn(api, "myCourses")
+      .mockRejectedValueOnce(new Error("Server exploded"))
+      .mockResolvedValueOnce({ courses: MINE });
+    renderAs(instructor);
+
+    await screen.findByText(/Server exploded/);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("React from Zero")).toBeInTheDocument();
+    expect(screen.queryByText(/Server exploded/)).not.toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 
   // Role isolation: a student keeps the enrolled view and never sees the

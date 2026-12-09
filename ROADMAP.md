@@ -22,7 +22,7 @@ secret, a paid service or an owner decision.
 - [x] Dashboard cards show a progress bar, fed by one batch endpoint (`GET /courses/progress/mine`)
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
 - [ ] Ratings & reviews: model, endpoints, UI
-- [ ] Instructor dashboard error state has a Retry button, like the catalog and course page
+- [x] Instructor dashboard error state has a Retry button, like the catalog and course page
 - [ ] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
 
 ## Reliability and accessibility
