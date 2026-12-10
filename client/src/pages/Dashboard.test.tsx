@@ -70,6 +70,20 @@ describe("Dashboard", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the enrolled count and Continue only for unfinished courses", async () => {
+    vi.spyOn(api, "myProgress").mockResolvedValue({
+      progress: {
+        c1: { completed: 1, total: 4, percent: 25 },
+        c2: { completed: 3, total: 3, percent: 100 },
+      },
+    });
+    renderAs(withCourses);
+
+    expect(screen.getByRole("heading", { name: "Your courses (2)" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Continue React from Zero" })).toHaveAttribute("href", "/courses/c1");
+    expect(screen.queryByRole("link", { name: "Continue MongoDB Modelling" })).not.toBeInTheDocument();
+  });
+
   it("still lists courses when the progress call fails", async () => {
     vi.spyOn(api, "myProgress").mockRejectedValue(new Error("down"));
     renderAs(withCourses);

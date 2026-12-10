@@ -23,7 +23,7 @@ secret, a paid service or an owner decision.
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
 - [ ] Ratings & reviews: model, endpoints, UI
 - [x] Instructor dashboard error state has a Retry button, like the catalog and course page
-- [ ] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
+- [x] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)

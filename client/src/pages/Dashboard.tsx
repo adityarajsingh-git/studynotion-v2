@@ -103,15 +103,21 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
 
   return (
     <>
-      <h2 className="mt-10 text-xl font-bold text-cream">Your courses</h2>
+      <h2 className="mt-10 text-xl font-bold text-cream">
+        Your courses{enrolled.length > 0 && ` (${enrolled.length})`}
+      </h2>
       {enrolled.length === 0 ? (
         <p className="mt-3">Nothing yet — <Link to="/courses" className="text-amber hover:underline">browse the catalog</Link> and enroll.</p>
       ) : (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {enrolled.map((c) => (
-            <Link key={c._id} to={`/courses/${c._id}`} className="rounded-2xl border border-edge bg-panel p-5 hover:border-amber">
+            // Stretched-link card: the title link's ::after covers the card, and the
+            // Continue link sits above it (z-10) so links are never nested.
+            <div key={c._id} className="relative rounded-2xl border border-edge bg-panel p-5 hover:border-amber">
               <div className="mb-3 h-2 rounded-full" style={{ background: c.thumbnailColor }} />
-              <div className="font-semibold text-cream">{c.title}</div>
+              <Link to={`/courses/${c._id}`} className="font-semibold text-cream after:absolute after:inset-0 after:rounded-2xl">
+                {c.title}
+              </Link>
               <div className="mt-1 text-sm">₹{c.price}</div>
               {progress[c._id] && (
                 <div className="mt-3">
@@ -120,9 +126,18 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
                     <div className="h-full bg-amber" style={{ width: `${progress[c._id].percent}%` }} />
                   </div>
                   <p className="mt-1 text-xs">{progress[c._id].percent}% complete</p>
+                  {progress[c._id].percent < 100 && (
+                    <Link
+                      to={`/courses/${c._id}`}
+                      aria-label={`Continue ${c.title}`}
+                      className="relative z-10 mt-2 inline-block text-sm text-amber hover:underline"
+                    >
+                      Continue
+                    </Link>
+                  )}
                 </div>
               )}
-            </Link>
+            </div>
           ))}
         </div>
       )}
