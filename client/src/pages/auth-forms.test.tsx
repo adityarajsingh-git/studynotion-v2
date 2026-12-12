@@ -7,6 +7,12 @@ import Signup from "./Signup";
 import { aUser, makeStore, renderWithProviders } from "../test/utils";
 
 describe("Login", () => {
+  it("shows visible field labels", () => {
+    renderWithProviders(<Login />);
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+  });
+
   it("submits the typed credentials", async () => {
     const spy = vi.spyOn(api, "login").mockResolvedValue({ token: "t", user: aUser() });
 
@@ -49,6 +55,11 @@ describe("Login", () => {
 });
 
 describe("Signup", () => {
+  it("shows visible field labels", () => {
+    renderWithProviders(<Signup />);
+    for (const l of ["Full name", "Email", "Password"]) expect(screen.getByLabelText(l)).toBeInTheDocument();
+  });
+
   it("defaults to the student role and submits the form", async () => {
     const spy = vi.spyOn(api, "signup").mockResolvedValue({ token: "t", user: aUser() });
 
