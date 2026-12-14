@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { act, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { SESSION_EXPIRED } from "./lib/api";
 import App from "./App";
 import { aUser, makeStore, renderWithProviders } from "./test/utils";
@@ -78,5 +79,19 @@ describe("session expiry", () => {
     renderWithProviders(<App />, { route: "/courses" });
     act(() => { window.dispatchEvent(new Event(SESSION_EXPIRED)); });
     expect(screen.queryByRole("heading", { name: /Welcome back/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("focus on navigation", () => {
+  it("does not steal focus on first load", () => {
+    renderWithProviders(<App />, { route: "/" });
+    expect(document.body).toHaveFocus();
+  });
+
+  it("moves focus to the page container after a route change", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />, { route: "/" });
+    await user.click(screen.getAllByRole("link", { name: /Catalog/i })[0]);
+    expect(document.querySelector("div[tabindex='-1']")).toHaveFocus();
   });
 });

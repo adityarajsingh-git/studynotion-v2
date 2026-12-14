@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Routes, Route, useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useStore } from "react-redux";
 import { AppDispatch, RootState } from "./store/store";
 import { SESSION_EXPIRED } from "./lib/api";
@@ -22,6 +22,17 @@ export default function App() {
   const nav = useNavigate();
   useEffect(() => { dispatch(bootSession()); }, [dispatch]);
 
+  // Move focus to the page container on navigation so screen readers announce the new
+  // page and keyboard users start at its top. Skipped on first load (don't steal focus).
+  const { pathname } = useLocation();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const firstPath = useRef(pathname);
+  useEffect(() => {
+    if (pathname === firstPath.current) return;
+    firstPath.current = "";
+    pageRef.current?.focus();
+  }, [pathname]);
+
   // Only signed-in users get bounced — a stale token at boot just means anonymous.
   useEffect(() => {
     const onExpired = () => {
@@ -36,7 +47,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
-      <div className="flex-1">
+      <div ref={pageRef} tabIndex={-1} className="flex-1 outline-none">
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />

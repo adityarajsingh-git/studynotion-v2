@@ -32,7 +32,7 @@ secret, a paid service or an owner decision.
 - [x] Expired token mid-session sends the user to login with a "session expired" message
 - [x] Signup role toggle buttons expose their selected state to screen readers (`aria-pressed`)
 - [x] Login/signup show the field names visibly, not only as placeholders
-- [ ] Route changes move focus to the page heading so screen readers announce navigation
+- [x] Route changes move focus to the page container so screen readers announce navigation
 - [ ] Course form warns before leaving with unsaved changes
 - [ ] Navbar collapses cleanly on narrow viewports
 
