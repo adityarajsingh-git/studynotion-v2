@@ -384,3 +384,20 @@ describe("CourseForm — lesson editor", () => {
     expect(screen.queryByRole("heading", { name: "Lessons" })).not.toBeInTheDocument();
   });
 });
+
+describe("CourseForm — unsaved changes guard", () => {
+  // A pristine form must not nag; typing arms the browser's leave prompt.
+  it("asks the browser to confirm leaving only after an edit", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: CATEGORIES });
+    renderForm("/instructor/courses/new");
+
+    const clean = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+
+    await userEvent.type(screen.getByLabelText("Title"), "x");
+    const dirty = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+  });
+});

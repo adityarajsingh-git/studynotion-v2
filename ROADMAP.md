@@ -33,7 +33,8 @@ secret, a paid service or an owner decision.
 - [x] Signup role toggle buttons expose their selected state to screen readers (`aria-pressed`)
 - [x] Login/signup show the field names visibly, not only as placeholders
 - [x] Route changes move focus to the page container so screen readers announce navigation
-- [ ] Course form warns before leaving with unsaved changes
+- [x] Course form warns before closing or reloading the tab with unsaved changes
+- [ ] Course form also warns before in-app navigation with unsaved changes (needs a data router for `useBlocker`)
 - [ ] Navbar collapses cleanly on narrow viewports
 
 ## Docs and quality

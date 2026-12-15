@@ -45,9 +45,20 @@ export default function CourseForm() {
 
   // Publish sends only { status }, so any pending field edits would be lost —
   // dirty gates the publish button until the user saves.
-  const dirty =
-    editing &&
-    (Object.keys(emptyForm) as (keyof FormValues)[]).some((k) => form[k] !== loaded[k]);
+  const edited = (Object.keys(emptyForm) as (keyof FormValues)[]).some(
+    (k) => form[k] !== loaded[k]
+  );
+  const dirty = editing && edited;
+
+  // Closing or reloading the tab with unsaved field edits asks the browser to
+  // confirm. ponytail: in-app links are not guarded — BrowserRouter has no
+  // useBlocker; moving to createBrowserRouter would cover them.
+  useEffect(() => {
+    if (!edited) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [edited]);
 
   // The dropdown loads from the server so it always matches the ids the
   // create/update endpoints will actually accept.
