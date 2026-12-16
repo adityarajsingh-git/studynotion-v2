@@ -35,7 +35,7 @@ secret, a paid service or an owner decision.
 - [x] Route changes move focus to the page container so screen readers announce navigation
 - [x] Course form warns before closing or reloading the tab with unsaved changes
 - [ ] Course form also warns before in-app navigation with unsaved changes (needs a data router for `useBlocker`)
-- [ ] Navbar collapses cleanly on narrow viewports
+- [x] Navbar wraps cleanly on narrow viewports (wrapping, not a hamburger menu)
 
 ## Docs and quality
 - [x] README test counts and project structure match the current code

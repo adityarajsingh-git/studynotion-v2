@@ -10,11 +10,11 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-20 border-b border-edge bg-ink/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5 sm:py-4">
         <Link to="/" className="text-lg font-bold text-cream">
           StudyNotion <span className="text-amber">v2</span>
         </Link>
-        <div className="flex items-center gap-5 text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:gap-x-5">
           <NavLink to="/courses" className={({ isActive }) => isActive ? "text-amber" : "hover:text-cream"}>
             Catalog
           </NavLink>
