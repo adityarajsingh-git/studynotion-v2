@@ -32,6 +32,20 @@ describe("Catalog", () => {
     expect(await screen.findByText(/No courses match/)).toBeInTheDocument();
   });
 
+  it("offers Clear filters when a search matches nothing", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    const courses = vi.spyOn(api, "courses").mockResolvedValue({ courses: [] });
+
+    renderWithProviders(<Catalog />);
+    await userEvent.type(screen.getByPlaceholderText("Search courses…"), "zzz");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+
+    expect(screen.getByPlaceholderText("Search courses…")).toHaveValue("");
+    await waitFor(() => expect(courses).toHaveBeenLastCalledWith(""));
+    expect(await screen.findByText(/npm run seed/)).toBeInTheDocument();
+  });
+
   it("shows a recoverable error when the API is down", async () => {
     vi.spyOn(api, "categories").mockRejectedValue(new Error("offline"));
     vi.spyOn(api, "courses").mockRejectedValue(new Error("Failed to fetch"));

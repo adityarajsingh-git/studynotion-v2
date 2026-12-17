@@ -61,7 +61,15 @@ export default function Catalog() {
       )}
       {state === "ok" && (
         courses.length === 0
-          ? <p className="mt-10">No courses match. Run <code className="text-amber">npm run seed</code> in <code>server/</code> for demo data.</p>
+          ? (cat || query)
+            ? <div className="mt-10">
+                <p>No courses match your filters.</p>
+                <button onClick={() => { setSearch(""); setQuery(""); setCat(""); }}
+                  className="mt-4 rounded-xl border border-edge px-4 py-2 text-sm font-semibold text-cream hover:border-amber">
+                  Clear filters
+                </button>
+              </div>
+            : <p className="mt-10">No courses match. Run <code className="text-amber">npm run seed</code> in <code>server/</code> for demo data.</p>
           : <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {courses.map((c) => <CourseCard key={c._id} course={c} />)}
             </div>
