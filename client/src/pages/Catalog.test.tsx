@@ -100,6 +100,16 @@ describe("Catalog", () => {
     await waitFor(() => expect(spy).toHaveBeenLastCalledWith("?category=cat1"));
   });
 
+  it("gives the search box and category select accessible names", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: CATEGORIES });
+    vi.spyOn(api, "courses").mockResolvedValue({ courses: [] });
+
+    renderWithProviders(<Catalog />);
+
+    expect(screen.getByRole("textbox", { name: "Search courses" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Category" })).toBeInTheDocument();
+  });
+
   it("passes the search term through as a query param", async () => {
     vi.spyOn(api, "categories").mockResolvedValue({ categories: CATEGORIES });
     const spy = vi.spyOn(api, "courses").mockResolvedValue({ courses: [] });

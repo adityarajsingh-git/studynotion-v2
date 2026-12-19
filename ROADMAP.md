@@ -21,7 +21,7 @@ secret, a paid service or an owner decision.
 - [x] Lesson completion UI: checkbox per lesson and a progress bar on the course page, using the progress API
 - [x] Dashboard cards show a progress bar, fed by one batch endpoint (`GET /courses/progress/mine`)
 - [x] When a search or category filter matches nothing, the catalog says so and offers a "Clear filters" button (instead of the seed-data hint)
-- [ ] Catalog search box and category select have accessible names (not placeholder-only)
+- [x] Catalog search box and category select have accessible names (not placeholder-only)
 - [ ] Landing page copy matches reality (the course builder has shipped; it still says "lands in Week 2")
 - [ ] Student dashboard shows a Retry when the progress fetch fails, instead of silently dropping the bars
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)

@@ -39,9 +39,9 @@ export default function Catalog() {
     <main className="mx-auto max-w-6xl px-5 py-12">
       <h1 className="text-3xl font-bold text-cream">Catalog</h1>
       <div className="mt-6 flex flex-wrap gap-3">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses…"
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses…" aria-label="Search courses"
           className="w-64 rounded-xl border border-edge bg-panel px-4 py-2.5 text-cream outline-none focus:border-amber" />
-        <select value={cat} onChange={(e) => setCat(e.target.value)}
+        <select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)}
           className="rounded-xl border border-edge bg-panel px-4 py-2.5 text-cream outline-none focus:border-amber">
           <option value="">All categories</option>
           {cats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
