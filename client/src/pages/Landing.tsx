@@ -3,7 +3,7 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 const PILLARS = [
   { t: "Learn", d: "Structured courses with lesson-by-lesson progress — search and filter to find what fits." },
-  { t: "Build", d: "Instructor tools to create courses, sections and lessons — the course builder lands in Week 2." },
+  { t: "Build", d: "Instructor tools to create courses, sections and lessons — draft, publish and reorder lessons from one builder." },
   { t: "Ship", d: "Razorpay-powered enrollment and a live deployment are on the roadmap. Watch this repo grow." },
 ];
 
