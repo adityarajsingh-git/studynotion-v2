@@ -23,7 +23,7 @@ secret, a paid service or an owner decision.
 - [x] When a search or category filter matches nothing, the catalog says so and offers a "Clear filters" button (instead of the seed-data hint)
 - [x] Catalog search box and category select have accessible names (not placeholder-only)
 - [x] Landing page copy matches reality (the course builder has shipped; it still says "lands in Week 2")
-- [ ] Student dashboard shows a Retry when the progress fetch fails, instead of silently dropping the bars
+- [x] Student dashboard shows a Retry when the progress fetch fails, instead of silently dropping the bars
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
 - [ ] Ratings & reviews: model, endpoints, UI
 - [x] Instructor dashboard error state has a Retry button, like the catalog and course page

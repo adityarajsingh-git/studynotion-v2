@@ -90,22 +90,38 @@ function InstructorCourses() {
 }
 
 /** Student dashboard. Progress is secondary: if the batch call fails the
- * cards simply render without a bar, like the course page does. */
+ * cards still render (without bars) and a small notice offers a Retry. */
 function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string; price: number; thumbnailColor: string }[] }) {
   const [progress, setProgress] = useState<Record<string, { percent: number }>>({});
+  const [progressFailed, setProgressFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (enrolled.length === 0) return;
     let stale = false;
-    api.myProgress().then((d) => { if (!stale) setProgress(d.progress); }).catch(() => {});
+    api
+      .myProgress()
+      .then((d) => { if (!stale) setProgress(d.progress); })
+      .catch(() => { if (!stale) setProgressFailed(true); });
     return () => { stale = true; };
-  }, [enrolled.length]);
+  }, [enrolled.length, attempt]);
 
   return (
     <>
       <h2 className="mt-10 text-xl font-bold text-cream">
         Your courses{enrolled.length > 0 && ` (${enrolled.length})`}
       </h2>
+      {progressFailed && (
+        <p role="alert" className="mt-3 text-sm text-red-400">
+          Couldn't load your progress.{" "}
+          <button
+            onClick={() => { setProgressFailed(false); setAttempt((n) => n + 1); }}
+            className="text-amber hover:underline"
+          >
+            Retry
+          </button>
+        </p>
+      )}
       {enrolled.length === 0 ? (
         <p className="mt-3">Nothing yet — <Link to="/courses" className="text-amber hover:underline">browse the catalog</Link> and enroll.</p>
       ) : (

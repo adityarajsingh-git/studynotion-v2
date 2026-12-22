@@ -89,8 +89,22 @@ describe("Dashboard", () => {
     renderAs(withCourses);
 
     expect(screen.getByText("React from Zero")).toBeInTheDocument();
-    await Promise.resolve();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load your progress.");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  it("Retry refetches progress and shows the bars", async () => {
+    const spy = vi
+      .spyOn(api, "myProgress")
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValueOnce({ progress: { c1: { completed: 1, total: 4, percent: 25 } } });
+    renderAs(withCourses);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("progressbar", { name: /Progress in React from Zero/ })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });
 
