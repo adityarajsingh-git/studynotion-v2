@@ -31,7 +31,7 @@ secret, a paid service or an owner decision.
 
 ## Next up (refreshed 2026-12-24)
 - [x] Course owner sees "Edit course" instead of Enroll on their own course page (a draft shows a "Draft" note)
-- [ ] Instructor dashboard cards link the title to the public course page (published courses only)
+- [x] Instructor dashboard cards link the title to the public course page (published courses only)
 - [ ] Free courses (price 0) show "Free" instead of "₹0" on cards, course page and dashboard
 - [ ] Catalog shows a result count ("12 courses") announced politely to screen readers
 - [ ] Course page resets to "Loading…" when navigating between courses instead of showing the previous one

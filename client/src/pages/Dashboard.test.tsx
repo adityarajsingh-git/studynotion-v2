@@ -152,6 +152,15 @@ describe("Dashboard — instructor view", () => {
     expect(editLinks[1]).toHaveAttribute("href", "/instructor/courses/c2/edit");
   });
 
+  // Drafts have no public page, so only the published title links to it.
+  it("links published titles to the public course page, not drafts", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    renderAs(instructor);
+
+    expect(await screen.findByRole("link", { name: "React from Zero" })).toHaveAttribute("href", "/courses/c1");
+    expect(screen.queryByRole("link", { name: "MongoDB Modelling" })).not.toBeInTheDocument();
+  });
+
   // The create flow must be reachable straight from the dashboard.
   it("always offers a New course button", async () => {
     vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });

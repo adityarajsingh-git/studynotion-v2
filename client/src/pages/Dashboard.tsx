@@ -70,7 +70,14 @@ function InstructorCourses() {
             <div key={c._id} className="rounded-2xl border border-edge bg-panel p-5">
               <div className="mb-3 h-2 rounded-full" style={{ background: c.thumbnailColor }} />
               <div className="flex items-start justify-between gap-2">
-                <div className="font-semibold text-cream">{c.title}</div>
+                {/* Drafts have no public page (404 for non-owners), so only published titles link. */}
+                {c.status === "published" ? (
+                  <Link to={`/courses/${c._id}`} className="font-semibold text-cream hover:text-amber hover:underline">
+                    {c.title}
+                  </Link>
+                ) : (
+                  <div className="font-semibold text-cream">{c.title}</div>
+                )}
                 <StatusBadge status={c.status} />
               </div>
               <div className="mt-2 flex items-center justify-between text-sm">
