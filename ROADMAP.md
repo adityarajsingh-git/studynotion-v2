@@ -29,6 +29,18 @@ secret, a paid service or an owner decision.
 - [x] Instructor dashboard error state has a Retry button, like the catalog and course page
 - [x] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
 
+## Next up (refreshed 2026-12-24)
+- [ ] Course owner sees "Edit course" instead of Enroll on their own course page (a draft shows a "Draft" note)
+- [ ] Instructor dashboard cards link the title to the public course page (published courses only)
+- [ ] Free courses (price 0) show "Free" instead of "₹0" on cards, course page and dashboard
+- [ ] Catalog shows a result count ("12 courses") announced politely to screen readers
+- [ ] Course page resets to "Loading…" when navigating between courses instead of showing the previous one
+- [ ] Course page shows a "Course complete" success state at 100% progress
+- [ ] Signup shows the password rule ("at least 6 characters") as visible help text, not only the placeholder
+- [ ] Server rejects an instructor enrolling in their own course (409) so the rule holds beyond the UI
+- [ ] Catalog pagination (server `page`/`limit` + "Load more")
+- [ ] Logout confirms nothing but clears course-form drafts / in-flight state (audit for stale user data after logout)
+
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)
 - [x] Form errors are announced (`role="alert"`) and inputs have associated labels on login/signup
