@@ -1,6 +1,6 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
 import { api, ApiLesson } from "../lib/api";
 import LessonEditor from "../components/LessonEditor";
 
@@ -51,14 +51,25 @@ export default function CourseForm() {
   const dirty = editing && edited;
 
   // Closing or reloading the tab with unsaved field edits asks the browser to
-  // confirm. ponytail: in-app links are not guarded — BrowserRouter has no
-  // useBlocker; moving to createBrowserRouter would cover them.
+  // confirm; in-app navigation to another page does the same via useBlocker.
   useEffect(() => {
     if (!edited) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [edited]);
+
+  // Set right before our own post-create / post-delete redirect, which must not prompt.
+  const leaving = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      edited && !leaving.current && currentLocation.pathname !== nextLocation.pathname
+  );
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    if (window.confirm("You have unsaved changes. Leave this page?")) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
 
   // The dropdown loads from the server so it always matches the ids the
   // create/update endpoints will actually accept.
@@ -144,6 +155,7 @@ export default function CourseForm() {
       } else {
         const { course } = await api.createCourse(payload);
         // Land on the edit page — adding lessons is the natural next step.
+        leaving.current = true;
         nav(`/instructor/courses/${course._id}/edit`);
       }
     } catch (err) {
@@ -175,6 +187,7 @@ export default function CourseForm() {
     setMutating(true);
     try {
       await api.deleteCourse(id!);
+      leaving.current = true;
       nav("/dashboard");
     } catch (err) {
       // e.g. the 409 "…enrolled students" guard — show the server's reason.

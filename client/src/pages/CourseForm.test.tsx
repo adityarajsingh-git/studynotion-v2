@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { api } from "../lib/api";
 import CourseForm from "./CourseForm";
 import { aCourse, renderWithProviders } from "../test/utils";
@@ -399,5 +399,49 @@ describe("CourseForm — unsaved changes guard", () => {
     const dirty = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(dirty);
     expect(dirty.defaultPrevented).toBe(true);
+  });
+
+  // In-app navigation: the same dirty check, via useBlocker + window.confirm.
+  it("does not prompt on in-app navigation from a pristine form", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: CATEGORIES });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithProviders(
+      <>
+        <Link to="/dashboard">go</Link>
+        <Routes>
+          <Route path="/dashboard" element={<p>dashboard page</p>} />
+          <Route path="/instructor/courses/new" element={<CourseForm />} />
+        </Routes>
+      </>,
+      { route: "/instructor/courses/new" }
+    );
+
+    await userEvent.click(screen.getByText("go")); // pristine: no prompt
+    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("stays on the form when the user declines, leaves when they accept", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: CATEGORIES });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithProviders(
+      <>
+        <Link to="/dashboard">go</Link>
+        <Routes>
+          <Route path="/dashboard" element={<p>dashboard page</p>} />
+          <Route path="/instructor/courses/new" element={<CourseForm />} />
+        </Routes>
+      </>,
+      { route: "/instructor/courses/new" }
+    );
+    await userEvent.type(screen.getByLabelText("Title"), "x");
+
+    await userEvent.click(screen.getByText("go"));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("dashboard page")).not.toBeInTheDocument();
+
+    confirm.mockReturnValue(true);
+    await userEvent.click(screen.getByText("go"));
+    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
   });
 });

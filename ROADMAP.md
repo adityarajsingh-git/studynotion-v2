@@ -38,7 +38,7 @@ secret, a paid service or an owner decision.
 - [x] Login/signup show the field names visibly, not only as placeholders
 - [x] Route changes move focus to the page container so screen readers announce navigation
 - [x] Course form warns before closing or reloading the tab with unsaved changes
-- [ ] Course form also warns before in-app navigation with unsaved changes (needs a data router for `useBlocker`)
+- [x] Course form also warns before in-app navigation with unsaved changes (data router + `useBlocker`)
 - [x] Navbar wraps cleanly on narrow viewports (wrapping, not a hamburger menu)
 
 ## Docs and quality

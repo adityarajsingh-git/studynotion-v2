@@ -1,7 +1,7 @@
 import { ReactElement } from "react";
 import { configureStore } from "@reduxjs/toolkit";
 import { Provider } from "react-redux";
-import { MemoryRouter } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { render } from "@testing-library/react";
 import auth, { AuthState } from "../store/authSlice";
 import { ApiCourse, ApiUser } from "../lib/api";
@@ -28,7 +28,9 @@ export function renderWithProviders(
     store,
     ...render(
       <Provider store={store}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        <RouterProvider
+          router={createMemoryRouter([{ path: "*", element: ui }], { initialEntries: [route] })}
+        />
       </Provider>
     ),
   };
