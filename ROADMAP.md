@@ -48,6 +48,27 @@ secret, a paid service or an owner decision.
 - [ ] Lesson content supports Markdown (needs a sanitizing renderer — a dependency, ask first)
 - [x] Catalog can sort by rating or newest (`sort` query param, kept in the URL)
 
+## Backlog (refreshed 2026-12-24)
+Account and profile
+- [ ] Account settings page (`/account`): user can edit their display name and change their password (current password required); server `PATCH /auth/me` + `PUT /auth/password`, success and error states, link in the navbar
+- [ ] User can delete their account (password confirmation); instructors with courses that have students are blocked with a clear message
+- [ ] Forgot-password email flow (owner — needs an email provider)
+
+Learner experience
+- [ ] Player sidebar lists all lessons with done ticks and the current one highlighted, collapsing under the video on narrow screens
+- [ ] Learner can save courses to a wishlist from cards and the course page; dashboard shows a "Saved" tab
+- [ ] Printable certificate page for a 100%-complete course (name, course, date)
+- [ ] Catalog can filter by price (free / paid / max price), kept in the URL
+
+Instructor tools
+- [ ] Instructor analytics page per course: enrolments, completion rate per lesson, rating distribution
+- [ ] Instructor can reply once to a review; reply shows under the review
+- [ ] Instructor can manage their own categories (create/rename) from the builder
+
+Performance and reliability
+- [ ] Route-level code splitting (lazy pages with a Loading fallback) to shrink the initial bundle
+- [ ] Mongo indexes on catalog hot paths (status+category, title text) with a test asserting they exist
+
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)
 - [x] Form errors are announced (`role="alert"`) and inputs have associated labels on login/signup
