@@ -61,6 +61,21 @@ export async function listCourses(req: Request, res: Response) {
   }
   if (search) filter.title = { $regex: escapeRegex(String(search)), $options: "i" };
 
+  // Price filter: `price=free|paid`, plus an optional `maxPrice` ceiling (whole rupees).
+  const priceMode = req.query.price === undefined || req.query.price === "" ? "" : String(req.query.price);
+  if (priceMode !== "" && priceMode !== "free" && priceMode !== "paid")
+    return res.status(400).json({ success: false, message: "Invalid price filter" });
+  const maxPrice = req.query.maxPrice === undefined || req.query.maxPrice === ""
+    ? undefined
+    : /^\d{1,9}$/.test(String(req.query.maxPrice)) ? Number(req.query.maxPrice) : NaN;
+  if (Number.isNaN(maxPrice))
+    return res.status(400).json({ success: false, message: "Invalid maxPrice" });
+  const priceRange: Record<string, number> = {};
+  if (priceMode === "free") priceRange.$lte = 0;
+  if (priceMode === "paid") priceRange.$gt = 0;
+  if (maxPrice !== undefined) priceRange.$lte = Math.min(maxPrice, priceRange.$lte ?? maxPrice);
+  if (Object.keys(priceRange).length) filter.price = priceRange;
+
   const sort = req.query.sort === undefined || req.query.sort === "" ? "newest" : String(req.query.sort);
   if (sort !== "newest" && sort !== "rating")
     return res.status(400).json({ success: false, message: "Invalid sort" });

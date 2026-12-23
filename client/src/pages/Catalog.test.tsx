@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api } from "../lib/api";
 import Catalog from "./Catalog";
-import { aCourse, renderWithProviders } from "../test/utils";
+import { aCourse, aUser, makeStore, renderWithProviders } from "../test/utils";
 
 const CATEGORIES = [
   { _id: "cat1", name: "Web Development" },
@@ -253,5 +253,82 @@ describe("Catalog", () => {
 
     await waitFor(() => expect(courses).toHaveBeenLastCalledWith("?sort=rating"));
     await waitFor(() => expect(router.state.location.search).toBe("?sort=rating"));
+  });
+
+  it("filters by price mode and max price, keeps them in the URL, and Clear filters resets them", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    const spy = vi.spyOn(api, "courses").mockResolvedValue({ courses: [] });
+
+    const { router } = renderWithProviders(<Catalog />);
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Price" }), "paid");
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith("?price=paid"));
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Max price" }), "400");
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith("?price=paid&maxPrice=400"));
+    await waitFor(() => expect(router.state.location.search).toBe("?price=paid&maxPrice=400"));
+
+    expect(await screen.findByText("No courses match your filters.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith(""));
+    expect(screen.getByRole("combobox", { name: "Price" })).toHaveValue("");
+    expect(screen.getByRole("spinbutton", { name: "Max price" })).toHaveValue(null);
+  });
+
+  it("restores price filters from the URL", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    const spy = vi.spyOn(api, "courses").mockResolvedValue({ courses: [] });
+
+    renderWithProviders(<Catalog />, { route: "/?price=free&maxPrice=abc" });
+
+    await waitFor(() => expect(spy).toHaveBeenCalledWith("?price=free"));
+    expect(screen.getByRole("combobox", { name: "Price" })).toHaveValue("free");
+  });
+
+  it("shows no heart when signed out", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    vi.spyOn(api, "courses").mockResolvedValue({ courses: [aCourse({ title: "React from Zero" })] });
+    renderWithProviders(<Catalog />);
+    await screen.findByText("React from Zero");
+    expect(screen.queryByRole("button", { name: /for later/ })).not.toBeInTheDocument();
+  });
+
+  it("saves and unsaves from a card heart, skipping enrolled and own courses", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    vi.spyOn(api, "courses").mockResolvedValue({
+      courses: [
+        aCourse({ _id: "c1", title: "Open One" }),
+        aCourse({ _id: "c2", title: "Already Saved" }),
+        aCourse({ _id: "c3", title: "Enrolled One" }),
+        aCourse({ _id: "c4", title: "My Own", instructor: { _id: "u1", name: "Me" } }),
+      ],
+    });
+    vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [aCourse({ _id: "c2" })] });
+    const save = vi.spyOn(api, "saveCourse").mockResolvedValue({ saved: true });
+    const unsave = vi.spyOn(api, "unsaveCourse").mockResolvedValue({ saved: false });
+    const user = aUser({ enrolledCourses: [{ _id: "c3", title: "Enrolled One", price: 1, thumbnailColor: "#fff" }] });
+
+    renderWithProviders(<Catalog />, { store: makeStore({ user }) });
+
+    const heart = await screen.findByRole("button", { name: "Save Open One for later" });
+    expect(screen.getAllByRole("button", { name: /saved|for later/i })).toHaveLength(2);
+    await userEvent.click(heart);
+    expect(save).toHaveBeenCalledWith("c1");
+    expect(await screen.findByRole("button", { name: "Remove Open One from saved" })).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove Already Saved from saved" }));
+    expect(unsave).toHaveBeenCalledWith("c2");
+    expect(await screen.findByRole("button", { name: "Save Already Saved for later" })).toBeInTheDocument();
+  });
+
+  it("keeps the heart unchanged and shows an error when saving fails", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    vi.spyOn(api, "courses").mockResolvedValue({ courses: [aCourse({ _id: "c1", title: "Open One" })] });
+    vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] });
+    vi.spyOn(api, "saveCourse").mockRejectedValue(new Error("boom"));
+
+    renderWithProviders(<Catalog />, { store: makeStore({ user: aUser() }) });
+    await userEvent.click(await screen.findByRole("button", { name: "Save Open One for later" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("boom");
+    expect(screen.getByRole("button", { name: "Save Open One for later" })).toHaveAttribute("aria-pressed", "false");
   });
 });

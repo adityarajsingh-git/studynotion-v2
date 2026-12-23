@@ -20,6 +20,26 @@ async function seedCatalog() {
 }
 
 describe("GET /api/v2/courses", () => {
+  it("filters by price mode and maxPrice, and rejects bad values", async () => {
+    const { instructor, web } = await seedCatalog(); // 499 and 349
+    await makeCourse({ instructorId: instructor.user.id, categoryId: String(web._id), title: "Intro (free)", price: 0 });
+    const titles = async (q: string) =>
+      (await request(app).get(`/api/v2/courses?${q}`)).body.courses.map((c: { title: string }) => c.title).sort();
+
+    expect(await titles("price=free")).toEqual(["Intro (free)"]);
+    expect(await titles("price=paid")).toEqual(["MongoDB Modelling", "React from Zero"]);
+    expect(await titles("maxPrice=400")).toEqual(["Intro (free)", "MongoDB Modelling"]);
+    expect(await titles("price=paid&maxPrice=400")).toEqual(["MongoDB Modelling"]);
+    expect(await titles("price=free&maxPrice=400")).toEqual(["Intro (free)"]);
+    expect(await titles("maxPrice=0")).toEqual(["Intro (free)"]);
+    const total = (await request(app).get("/api/v2/courses?price=paid&limit=1")).body;
+    expect(total.total).toBe(2);
+    expect(total.hasMore).toBe(true);
+
+    for (const q of ["price=cheap", "maxPrice=-5", "maxPrice=abc", "maxPrice=1.5"])
+      expect((await request(app).get(`/api/v2/courses?${q}`)).status).toBe(400);
+  });
+
   it("lists courses with instructor and category hydrated", async () => {
     await seedCatalog();
     const res = await request(app).get("/api/v2/courses");

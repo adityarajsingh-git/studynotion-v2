@@ -2,12 +2,18 @@ import { Link } from "react-router-dom";
 import { ApiCourse } from "../lib/api";
 import { formatDuration, formatPrice, totalMinutes } from "../lib/format";
 
-export default function CourseCard({ course }: { course: ApiCourse }) {
+export default function CourseCard({ course, saved, onToggleSave }: {
+  course: ApiCourse;
+  /** Heart shows only when both are given: `saved` is the current state, the callback toggles it. */
+  saved?: boolean;
+  onToggleSave?: () => void;
+}) {
   const mins = totalMinutes(course.lessons);
   return (
+    <div className="relative h-full">
     <Link
       to={`/courses/${course._id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-edge bg-panel transition hover:-translate-y-1 hover:border-amber"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-edge bg-panel transition hover:-translate-y-1 hover:border-amber"
     >
       <div className="flex h-32 items-end p-4" style={{ background: `linear-gradient(135deg, ${course.thumbnailColor}33, ${course.thumbnailColor}0d)` }}>
         <span className="rounded-md px-2 py-1 text-xs font-semibold text-ink" style={{ background: course.thumbnailColor }}>
@@ -29,5 +35,13 @@ export default function CourseCard({ course }: { course: ApiCourse }) {
         </div>
       </div>
     </Link>
+    {onToggleSave && saved !== undefined && (
+      <button type="button" onClick={onToggleSave} aria-pressed={saved}
+        aria-label={saved ? `Remove ${course.title} from saved` : `Save ${course.title} for later`}
+        className="absolute right-3 top-3 rounded-full bg-ink/70 px-2.5 py-1 text-lg leading-none text-amber hover:bg-ink">
+        {saved ? "♥" : "♡"}
+      </button>
+    )}
+    </div>
   );
 }
