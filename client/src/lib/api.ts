@@ -17,7 +17,7 @@ export interface ApiLesson { _id: string; title: string; durationMin: number }
 
 export interface ApiCourse {
   _id: string; title: string; description: string; price: number; thumbnailColor: string;
-  instructor?: { name: string };
+  instructor?: { _id?: string; name: string };
   /** populate() always includes _id — the edit form needs it to preselect the dropdown. */
   category?: { _id: string; name: string };
   lessons: ApiLesson[];

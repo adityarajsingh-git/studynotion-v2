@@ -30,7 +30,7 @@ secret, a paid service or an owner decision.
 - [x] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
 
 ## Next up (refreshed 2026-12-24)
-- [ ] Course owner sees "Edit course" instead of Enroll on their own course page (a draft shows a "Draft" note)
+- [x] Course owner sees "Edit course" instead of Enroll on their own course page (a draft shows a "Draft" note)
 - [ ] Instructor dashboard cards link the title to the public course page (published courses only)
 - [ ] Free courses (price 0) show "Free" instead of "₹0" on cards, course page and dashboard
 - [ ] Catalog shows a result count ("12 courses") announced politely to screen readers

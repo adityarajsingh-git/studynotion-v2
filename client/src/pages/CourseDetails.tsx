@@ -82,6 +82,8 @@ export default function CourseDetails() {
   }
 
   const mins = totalMinutes(course.lessons);
+  // Owners manage the course instead of enrolling in it (the server populates instructor with its _id).
+  const isOwner = !!user && course.instructor?._id === user.id;
 
   return (
     <main className="mx-auto max-w-4xl px-5 py-12">
@@ -94,7 +96,14 @@ export default function CourseDetails() {
 
       <div className="mt-8 flex items-center gap-5">
         <span className="text-2xl font-bold text-cream">₹{course.price}</span>
-        {enrolled
+        {isOwner
+          ? <>
+              {course.status === "draft" && <span className="text-sm">Draft — only you can see this.</span>}
+              <Link to={`/instructor/courses/${course._id}/edit`} className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
+                Edit course
+              </Link>
+            </>
+          : enrolled
           ? <>
               <span className="font-semibold text-amber">✓ You're enrolled</span>
               <Link to="/dashboard" className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">

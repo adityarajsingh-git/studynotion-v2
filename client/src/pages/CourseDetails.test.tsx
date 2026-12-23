@@ -49,6 +49,28 @@ describe("CourseDetails", () => {
     expect(screen.queryByRole("button", { name: /Enroll/i })).not.toBeInTheDocument();
   });
 
+  it("shows Edit course instead of Enroll to the course's own instructor", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({
+      course: aCourse({ _id: "c1", status: "draft", instructor: { _id: "i1", name: "Me" } }),
+    });
+
+    renderDetails(makeStore({ user: aUser({ id: "i1", role: "instructor" }), booted: true }));
+
+    expect(await screen.findByRole("link", { name: "Edit course" })).toHaveAttribute("href", "/instructor/courses/c1/edit");
+    expect(screen.getByText(/only you can see this/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Enroll/i })).not.toBeInTheDocument();
+  });
+
+  it("still offers Enroll to a different instructor", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({
+      course: aCourse({ instructor: { _id: "i1", name: "Someone" } }),
+    });
+
+    renderDetails(makeStore({ user: aUser({ id: "i2", role: "instructor" }), booted: true }));
+
+    expect(await screen.findByRole("button", { name: "Enroll" })).toBeInTheDocument();
+  });
+
   it("shows the failure message when the course can't be fetched", async () => {
     vi.spyOn(api, "course").mockRejectedValue(new Error("Course not found"));
 
