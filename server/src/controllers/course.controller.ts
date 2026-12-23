@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import { Category } from "../models/Category";
 import { Course, ICourse, ILesson } from "../models/Course";
 import { User } from "../models/User";
+import { Review } from "../models/Review";
 
 // User-supplied search text is fed into a MongoDB $regex below. Escaping the
 // regex metacharacters turns the input into a literal substring match — this
@@ -225,6 +226,7 @@ export async function deleteCourse(req: Request, res: Response) {
     });
 
   await course.deleteOne();
+  await Review.deleteMany({ course: course._id });
   res.json({ success: true, message: "Course deleted" });
 }
 

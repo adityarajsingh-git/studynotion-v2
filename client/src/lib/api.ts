@@ -31,6 +31,13 @@ export interface ApiCourse {
 /** Learner progress for one course; the server recomputes it on every call. */
 export interface Progress { completedLessonIds: string[]; completed: number; total: number; percent: number }
 
+export interface ApiReview {
+  _id: string; rating: number; comment: string; createdAt: string; user: { _id: string; name: string };
+}
+/** Rating summary comes with every reviews response; `mine` is the caller's own review. */
+export interface ReviewSummary { average: number; count: number }
+export interface ReviewList extends ReviewSummary { reviews: ApiReview[]; mine: ApiReview | null }
+
 /** Body for POST /courses — the server's required create fields. */
 export interface CoursePayload {
   title: string;
@@ -95,6 +102,10 @@ export const api = {
     request<{ progress: Record<string, Pick<Progress, "completed" | "total" | "percent">> }>("/courses/progress/mine"),
   setLessonDone: (courseId: string, lessonId: string, done: boolean) =>
     request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
+  reviews: (id: string) => request<ReviewList>(`/courses/${id}/reviews`),
+  saveReview: (id: string, body: { rating: number; comment: string }) =>
+    request<ReviewSummary & { review: ApiReview }>(`/courses/${id}/reviews`, { method: "PUT", body: JSON.stringify(body) }),
+  deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
 
   // ——— Instructor course builder ———
   // All authenticated: request() already attaches the Bearer token, so these

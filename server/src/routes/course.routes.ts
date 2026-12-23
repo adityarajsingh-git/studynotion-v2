@@ -4,6 +4,7 @@ import {
   addLesson, updateLesson, deleteLesson, reorderLessons, enroll,
   getProgress, setLessonCompletion, getMyProgress,
 } from "../controllers/course.controller";
+import { listReviews, upsertReview, deleteReview } from "../controllers/review.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
 
@@ -37,4 +38,9 @@ r.delete("/:id/lessons/:lessonId", requireAuth, requireRole("instructor"), async
 r.get("/:id/progress", requireAuth, asyncHandler(getProgress));
 r.put("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(true)));
 r.delete("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(false)));
+
+// ——— Reviews (public read; write needs enrollment, checked in the controller) ———
+r.get("/:id/reviews", optionalAuth, asyncHandler(listReviews));
+r.put("/:id/reviews", requireAuth, asyncHandler(upsertReview));
+r.delete("/:id/reviews", requireAuth, asyncHandler(deleteReview));
 export default r;

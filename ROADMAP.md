@@ -25,7 +25,7 @@ secret, a paid service or an owner decision.
 - [x] Landing page copy matches reality (the course builder has shipped; it still says "lands in Week 2")
 - [x] Student dashboard shows a Retry when the progress fetch fails, instead of silently dropping the bars
 - [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
-- [ ] Ratings & reviews: model, endpoints, UI
+- [x] Ratings & reviews: model, endpoints (`GET/PUT/DELETE /courses/:id/reviews`), course-page UI with average, list and an enrolled-only form
 - [x] Instructor dashboard error state has a Retry button, like the catalog and course page
 - [x] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
 
@@ -41,6 +41,9 @@ secret, a paid service or an owner decision.
 - [x] Catalog pagination (server `page`/`limit` + "Load more")
 - [ ] Catalog page number survives a reload / back navigation (filters + loaded pages in the URL query)
 - [ ] Logout confirms nothing but clears course-form drafts / in-flight state (audit for stale user data after logout)
+
+- [ ] Catalog cards show the average rating (batch summary on the list endpoint)
+- [ ] Review list pagination / "Show more" beyond the 50 most recent
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)

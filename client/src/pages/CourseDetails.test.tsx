@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, Route, Routes } from "react-router-dom";
@@ -27,6 +27,12 @@ function renderDetails(store = makeStore({ user: aUser(), booted: true })) {
 }
 
 describe("CourseDetails", () => {
+  // Reviews load independently of the course; default to "none yet" so the
+  // other tests don't hit the network. Reviews has its own tests.
+  beforeEach(() => {
+    vi.spyOn(api, "reviews").mockResolvedValue({ average: 0, count: 0, reviews: [], mine: null });
+  });
+
   it("renders the course once loaded", async () => {
     vi.spyOn(api, "course").mockResolvedValue({ course });
 

@@ -6,6 +6,7 @@ import { api, ApiCourse, Progress } from "../lib/api";
 import { formatDuration, formatPrice, totalMinutes } from "../lib/format";
 import { AppDispatch, RootState } from "../store/store";
 import { refreshUser } from "../store/authSlice";
+import Reviews from "../components/Reviews";
 
 export default function CourseDetails() {
   const { id } = useParams();
@@ -156,6 +157,8 @@ export default function CourseDetails() {
           </li>
         ))}
       </ul>
+
+      <Reviews courseId={course._id} canReview={!!user && enrolled && !isOwner} signedIn={!!user} />
     </main>
   );
 }
