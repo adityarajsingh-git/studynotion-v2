@@ -5,7 +5,7 @@ import {
   getProgress, setLessonCompletion, getMyProgress, getLesson,
   getAnalytics, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
-import { listReviews, upsertReview, deleteReview } from "../controllers/review.controller";
+import { listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
 
@@ -52,4 +52,6 @@ r.delete("/:id/wishlist", requireAuth, asyncHandler(removeFromWishlist));
 r.get("/:id/reviews", optionalAuth, asyncHandler(listReviews));
 r.put("/:id/reviews", requireAuth, asyncHandler(upsertReview));
 r.delete("/:id/reviews", requireAuth, asyncHandler(deleteReview));
+r.put("/:id/reviews/:reviewId/reply", requireAuth, asyncHandler(replyToReview));
+r.delete("/:id/reviews/:reviewId/reply", requireAuth, asyncHandler(deleteReply));
 export default r;

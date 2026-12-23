@@ -208,7 +208,7 @@ export default function CourseDetails() {
         ))}
       </ul>
 
-      <Reviews courseId={course._id} canReview={!!user && enrolled && !isOwner} signedIn={!!user} />
+      <Reviews courseId={course._id} canReview={!!user && enrolled && !isOwner} signedIn={!!user} isOwner={isOwner} />
     </main>
   );
 }

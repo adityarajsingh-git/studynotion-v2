@@ -85,3 +85,46 @@ describe("Reviews", () => {
     expect(screen.queryByRole("button", { name: /show more|try again/i })).not.toBeInTheDocument();
   });
 });
+
+describe("Reviews — instructor replies", () => {
+  it("shows an existing reply to everyone, but reply controls only to the owner", async () => {
+    const r = rev({ reply: { text: "Thanks for the kind words", at: "2026-12-02T00:00:00Z" } });
+    vi.spyOn(api, "reviews").mockResolvedValue(list({ average: 4, count: 1, reviews: [r] }));
+    const { unmount } = render(<Reviews courseId="c1" canReview={false} signedIn />);
+    expect(await screen.findByText("Thanks for the kind words")).toBeInTheDocument();
+    expect(screen.getByText("Instructor reply")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /edit reply/i })).not.toBeInTheDocument();
+    unmount();
+    render(<Reviews courseId="c1" canReview={false} signedIn isOwner />);
+    expect(await screen.findByRole("button", { name: /edit reply/i })).toBeInTheDocument();
+  });
+
+  it("owner writes a reply, sees it appear, and can remove it", async () => {
+    vi.spyOn(api, "reviews").mockResolvedValue(list({ average: 4, count: 1, reviews: [rev()] }));
+    const put = vi.spyOn(api, "replyToReview").mockResolvedValue({ review: rev({ reply: { text: "Glad it helped", at: "2026-12-02T00:00:00Z" } }) });
+    const del = vi.spyOn(api, "deleteReply").mockResolvedValue({ review: rev({ reply: null }) });
+    render(<Reviews courseId="c1" canReview={false} signedIn isOwner />);
+    await userEvent.click(await screen.findByRole("button", { name: /^reply/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Save reply" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Write a reply first.");
+    await userEvent.type(screen.getByLabelText(/Reply to Grace/), "Glad it helped");
+    await userEvent.click(screen.getByRole("button", { name: "Save reply" }));
+    expect(put).toHaveBeenCalledWith("c1", "r1", "Glad it helped");
+    expect(await screen.findByText("Glad it helped")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /remove reply/i }));
+    expect(del).toHaveBeenCalledWith("c1", "r1");
+    expect(await screen.findByRole("button", { name: /^reply/i })).toBeInTheDocument();
+    expect(screen.queryByText("Instructor reply")).not.toBeInTheDocument();
+  });
+
+  it("keeps the form open and shows the server error when saving fails", async () => {
+    vi.spyOn(api, "reviews").mockResolvedValue(list({ average: 4, count: 1, reviews: [rev()] }));
+    vi.spyOn(api, "replyToReview").mockRejectedValue(new Error("Network down"));
+    render(<Reviews courseId="c1" canReview={false} signedIn isOwner />);
+    await userEvent.click(await screen.findByRole("button", { name: /^reply/i }));
+    await userEvent.type(screen.getByLabelText(/Reply to Grace/), "Hi");
+    await userEvent.click(screen.getByRole("button", { name: "Save reply" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
+    expect(screen.getByLabelText(/Reply to Grace/)).toHaveValue("Hi");
+  });
+});

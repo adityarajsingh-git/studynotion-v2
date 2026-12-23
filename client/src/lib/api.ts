@@ -46,6 +46,7 @@ export interface Progress { completedLessonIds: string[]; completed: number; tot
 
 export interface ApiReview {
   _id: string; rating: number; comment: string; createdAt: string; user: { _id: string; name: string };
+  reply?: { text: string; at: string } | null;
 }
 /** Rating summary comes with every reviews response; `mine` is the caller's own review. */
 export interface ReviewSummary { average: number; count: number }
@@ -128,6 +129,10 @@ export const api = {
   reviews: (id: string, page = 1) => request<ReviewList>(`/courses/${id}/reviews${page > 1 ? `?page=${page}` : ""}`),
   saveReview: (id: string, body: { rating: number; comment: string }) =>
     request<ReviewSummary & { review: ApiReview }>(`/courses/${id}/reviews`, { method: "PUT", body: JSON.stringify(body) }),
+  replyToReview: (id: string, reviewId: string, text: string) =>
+    request<{ review: ApiReview }>(`/courses/${id}/reviews/${reviewId}/reply`, { method: "PUT", body: JSON.stringify({ text }) }),
+  deleteReply: (id: string, reviewId: string) =>
+    request<{ review: ApiReview }>(`/courses/${id}/reviews/${reviewId}/reply`, { method: "DELETE" }),
   deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
 
   analytics: (id: string) => request<{ analytics: CourseAnalytics }>(`/courses/${id}/analytics`),

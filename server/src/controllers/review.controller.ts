@@ -30,6 +30,7 @@ function positiveInt(v: unknown): number | undefined {
 const serialize = (r: any) => ({
   _id: r._id, rating: r.rating, comment: r.comment, createdAt: r.createdAt, updatedAt: r.updatedAt,
   user: { _id: r.user._id, name: r.user.name },
+  reply: r.reply?.text ? { text: r.reply.text, at: r.reply.at } : null,
 });
 
 export async function listReviews(req: Request, res: Response) {
@@ -84,4 +85,41 @@ export async function deleteReview(req: Request, res: Response) {
   if (!course) return notFound(res);
   await Review.deleteOne({ course: course._id, user: req.user!.id });
   res.json({ success: true, ...(await summary(course._id)) });
+}
+
+/**
+ * Owner-only: set or replace the single reply under a review. A non-owner gets 403 —
+ * the course is already known to be published here, so there is nothing to hide.
+ */
+export async function replyToReview(req: Request, res: Response) {
+  const course = await publishedCourse(req.params.id);
+  if (!course) return notFound(res);
+  if (String(course.instructor) !== req.user!.id)
+    return res.status(403).json({ success: false, message: "Only the course instructor can reply to reviews" });
+  const text = req.body?.text;
+  if (typeof text !== "string" || !text.trim())
+    return res.status(400).json({ success: false, message: "Reply text is required" });
+  if (text.trim().length > 1000)
+    return res.status(400).json({ success: false, message: "Reply must be at most 1000 characters" });
+  const review = Types.ObjectId.isValid(req.params.reviewId)
+    ? await Review.findOneAndUpdate(
+        { _id: req.params.reviewId, course: course._id },
+        { $set: { reply: { text: text.trim(), at: new Date() } } },
+        { new: true, runValidators: true }
+      ).populate("user", "name")
+    : null;
+  if (!review) return res.status(404).json({ success: false, message: "Review not found" });
+  res.json({ success: true, review: serialize(review) });
+}
+
+export async function deleteReply(req: Request, res: Response) {
+  const course = await publishedCourse(req.params.id);
+  if (!course) return notFound(res);
+  if (String(course.instructor) !== req.user!.id)
+    return res.status(403).json({ success: false, message: "Only the course instructor can reply to reviews" });
+  const review = Types.ObjectId.isValid(req.params.reviewId)
+    ? await Review.findOneAndUpdate({ _id: req.params.reviewId, course: course._id }, { $unset: { reply: 1 } }, { new: true }).populate("user", "name")
+    : null;
+  if (!review) return res.status(404).json({ success: false, message: "Review not found" });
+  res.json({ success: true, review: serialize(review) });
 }

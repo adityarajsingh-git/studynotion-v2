@@ -1,9 +1,65 @@
 import { FormEvent, useEffect, useState } from "react";
-import { api, ReviewList } from "../lib/api";
+import { api, ApiReview, ReviewList } from "../lib/api";
 
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 
-export default function Reviews({ courseId, canReview, signedIn }: { courseId: string; canReview: boolean; signedIn: boolean }) {
+/** Owner-only controls under one review: write / edit / remove the single instructor reply. */
+function ReplyBox({ courseId, review, onChange }: { courseId: string; review: ApiReview; onChange: (r: ApiReview) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(review.reply?.text ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function run(job: () => Promise<{ review: ApiReview }>, close = true) {
+    setBusy(true); setErr("");
+    try {
+      const { review: next } = await job();
+      onChange(next);
+      setText(next.reply?.text ?? "");
+      if (close) setOpen(false);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open)
+    return (
+      <div className="mt-2 flex gap-4">
+        <button onClick={() => setOpen(true)} className="text-xs text-amber hover:underline">
+          {review.reply ? "Edit reply" : "Reply"}<span className="sr-only"> to {review.user.name}</span>
+        </button>
+        {review.reply && (
+          <button onClick={() => run(() => api.deleteReply(courseId, review._id))} disabled={busy} className="text-xs hover:text-amber disabled:opacity-60">
+            Remove reply<span className="sr-only"> to {review.user.name}</span>
+          </button>
+        )}
+        {err && <span role="alert" className="text-xs text-amber">{err}</span>}
+      </div>
+    );
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return setErr("Write a reply first."); run(() => api.replyToReview(courseId, review._id, text)); }}
+      className="mt-2 space-y-2"
+    >
+      <label className="block text-xs">
+        <span className="text-cream">Reply to {review.user.name}</span>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={2}
+          className="mt-1 w-full rounded-xl border border-edge bg-cream/5 px-3 py-2 text-sm text-cream" />
+      </label>
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={busy} className="rounded-xl bg-amber px-4 py-1.5 text-xs font-semibold text-ink hover:bg-amber-dark disabled:opacity-60">
+          {busy ? "Saving…" : "Save reply"}
+        </button>
+        <button type="button" onClick={() => { setOpen(false); setErr(""); setText(review.reply?.text ?? ""); }} className="text-xs hover:text-amber">Cancel</button>
+      </div>
+      {err && <p role="alert" className="text-xs text-amber">{err}</p>}
+    </form>
+  );
+}
+
+export default function Reviews({ courseId, canReview, signedIn, isOwner = false }: { courseId: string; canReview: boolean; signedIn: boolean; isOwner?: boolean }) {
   const [data, setData] = useState<ReviewList | null>(null);
   const [loadErr, setLoadErr] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -145,6 +201,16 @@ export default function Reviews({ courseId, canReview, signedIn }: { courseId: s
                   <span className="text-amber" role="img" aria-label={`${r.rating} out of 5 stars`}>{stars(r.rating)}</span>
                 </div>
                 {r.comment && <p className="mt-2 whitespace-pre-line">{r.comment}</p>}
+                {r.reply && (
+                  <div className="mt-3 border-l-2 border-amber pl-3">
+                    <p className="text-xs font-semibold text-cream">Instructor reply</p>
+                    <p className="mt-1 whitespace-pre-line">{r.reply.text}</p>
+                  </div>
+                )}
+                {isOwner && (
+                  <ReplyBox courseId={courseId} review={r}
+                    onChange={(next) => setData((d) => d && { ...d, reviews: d.reviews.map((x) => (x._id === next._id ? next : x)) })} />
+                )}
               </li>
             ))}
           </ul>

@@ -104,3 +104,55 @@ describe("course reviews", () => {
     expect(await Review.countDocuments({ course: course._id })).toBe(0);
   });
 });
+
+describe("instructor replies", () => {
+  async function withReview() {
+    const { owner, course } = await seed();
+    const s = await enrolled(course._id);
+    await request(app).put(url(course._id)).set(auth(s.token)).send({ rating: 4, comment: "Good" });
+    const list = await request(app).get(url(course._id));
+    const reviewId = list.body.reviews[0]._id as string;
+    return { owner, course, s, reviewId, reply: `${url(course._id)}/${reviewId}/reply` };
+  }
+
+  it("owner sets, replaces and removes a single reply; it shows in the public list", async () => {
+    const { owner, course, reply } = await withReview();
+    let res = await request(app).put(reply).set(auth(owner.token)).send({ text: "  Thanks!  " });
+    expect(res.status).toBe(200);
+    expect(res.body.review.reply.text).toBe("Thanks!");
+    await request(app).put(reply).set(auth(owner.token)).send({ text: "Updated" });
+    res = await request(app).get(url(course._id));
+    expect(res.body.reviews[0].reply.text).toBe("Updated");
+    res = await request(app).delete(reply).set(auth(owner.token));
+    expect(res.body.review.reply).toBeNull();
+    expect((await request(app).get(url(course._id))).body.reviews[0].reply).toBeNull();
+  });
+
+  it("rejects non-owners, anonymous callers, bad text and unknown reviews", async () => {
+    const { owner, s, course, reply } = await withReview();
+    expect((await request(app).put(reply).set(auth(s.token)).send({ text: "hi" })).status).toBe(403);
+    expect((await request(app).delete(reply).set(auth(s.token))).status).toBe(403);
+    expect((await request(app).put(reply).send({ text: "hi" })).status).toBe(401);
+    for (const text of ["", "   ", 5, "x".repeat(1001)])
+      expect((await request(app).put(reply).set(auth(owner.token)).send({ text })).status).toBe(400);
+    const missing = `${url(course._id)}/507f1f77bcf86cd799439011/reply`;
+    expect((await request(app).put(missing).set(auth(owner.token)).send({ text: "hi" })).status).toBe(404);
+    expect((await request(app).put(`${url(course._id)}/nope/reply`).set(auth(owner.token)).send({ text: "hi" })).status).toBe(404);
+  });
+
+  it("a reply cannot be attached through another course's URL; drafts are 404", async () => {
+    const { reviewId } = await withReview();
+    const other = await seed();
+    const res = await request(app).put(`${url(other.course._id)}/${reviewId}/reply`).set(auth(other.owner.token)).send({ text: "hi" });
+    expect(res.status).toBe(404);
+    const d = await seed("draft");
+    expect((await request(app).put(`${url(d.course._id)}/${reviewId}/reply`).set(auth(d.owner.token)).send({ text: "hi" })).status).toBe(404);
+  });
+
+  it("editing the review keeps the reply", async () => {
+    const { owner, course, s, reply } = await withReview();
+    await request(app).put(reply).set(auth(owner.token)).send({ text: "Thanks" });
+    await request(app).put(url(course._id)).set(auth(s.token)).send({ rating: 5, comment: "Better" });
+    expect((await request(app).get(url(course._id))).body.reviews[0].reply.text).toBe("Thanks");
+  });
+});

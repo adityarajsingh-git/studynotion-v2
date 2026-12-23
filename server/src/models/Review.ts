@@ -5,6 +5,7 @@ export interface IReview extends Document {
   user: Types.ObjectId;
   rating: number; // 1–5
   comment: string;
+  reply?: { text: string; at: Date }; // the course owner's single reply
   createdAt: Date;
   updatedAt: Date;
 }
@@ -15,6 +16,7 @@ const reviewSchema = new Schema<IReview>(
     user: { type: Schema.Types.ObjectId, ref: "User", required: true },
     rating: { type: Number, required: true, min: 1, max: 5 },
     comment: { type: String, default: "", trim: true, maxlength: 1000 },
+    reply: { type: new Schema({ text: { type: String, required: true, trim: true, maxlength: 1000 }, at: { type: Date, required: true } }, { _id: false }), default: undefined },
   },
   { timestamps: true }
 );

@@ -31,6 +31,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - ♡ Wishlist — save courses for later from the course page; the dashboard lists them with a Remove button
 - ⚙️ Account settings — edit your name and change your password (current password required)
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
+- 💬 Review replies — the course owner can answer each review once; the reply shows publicly under it
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 
@@ -106,8 +107,8 @@ comma-separated, no spaces around commas:
 ## Tests
 
 ```bash
-cd server && npm test     # 155 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 207 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 163 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 216 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the
