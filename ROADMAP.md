@@ -70,8 +70,9 @@ Instructor tools
 - [x] Instructor can manage their own categories: `/instructor/categories` page to add, rename and delete (`GET /categories/mine`, `PATCH/DELETE /categories/:id`); only the creator can change one, delete is blocked (409) while courses use it; seeded categories stay read-only
 
 Performance and reliability
-- [ ] Route-level code splitting (lazy pages with a Loading fallback) to shrink the initial bundle
-- [ ] Mongo indexes on catalog hot paths (status+category, title text) with a test asserting they exist
+- [x] Route-level code splitting: pages other than landing/login/signup/404 are lazy chunks behind a Loading fallback (main bundle 253 kB, was larger)
+- [x] Mongo compound index `{status, category, createdAt:-1}` for the catalog query, with a test asserting it exists (title search stays an unanchored regex, so a text index would not help; see follow-up)
+- [ ] Faster title search (needs an anchored prefix search or Atlas Search — behaviour change, owner decision) (owner)
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)

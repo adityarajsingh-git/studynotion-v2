@@ -51,4 +51,7 @@ const courseSchema = new Schema<ICourse>(
   { timestamps: true }
 );
 
+// Catalog hot path: published + category filter, newest first (listCourses).
+courseSchema.index({ status: 1, category: 1, createdAt: -1 });
+
 export const Course = model<ICourse>("Course", courseSchema);

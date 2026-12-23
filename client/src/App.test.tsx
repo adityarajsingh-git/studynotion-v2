@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SESSION_EXPIRED } from "./lib/api";
+import { api, SESSION_EXPIRED } from "./lib/api";
 import App from "./App";
 import { aUser, makeStore, renderWithProviders } from "./test/utils";
 
@@ -44,9 +44,15 @@ describe("routing", () => {
     expect(screen.getByRole("heading", { name: /Welcome back/i })).toBeInTheDocument();
   });
 
-  it("shows the dashboard to a signed-in user", () => {
+  it("shows the dashboard to a signed-in user (lazy chunk, with a Loading fallback first)", async () => {
+    // The chunk loads after App's boot runs, so boot must resolve to this user (not anonymous).
+    localStorage.setItem("sn2_token", "t");
+    vi.spyOn(api, "me").mockResolvedValue({ user: aUser() } as never);
     renderWithProviders(<App />, { store: makeStore({ user: aUser(), booted: true }), route: "/dashboard" });
-    expect(screen.getByRole("heading", { name: /Hi, Ada/ })).toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Hi, Ada/ }, { timeout: 5000 })).toBeInTheDocument();
+    localStorage.removeItem("sn2_token");
+    vi.restoreAllMocks();
   });
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useStore } from "react-redux";
 import { AppDispatch, RootState } from "./store/store";
@@ -10,16 +10,18 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import Catalog from "./pages/Catalog";
-import CourseDetails from "./pages/CourseDetails";
-import Player from "./pages/Player";
-import Dashboard from "./pages/Dashboard";
-import Certificate from "./pages/Certificate";
-import Account from "./pages/Account";
-import Analytics from "./pages/Analytics";
-import Categories from "./pages/Categories";
-import CourseForm from "./pages/CourseForm";
 import NotFound from "./pages/NotFound";
+
+// Landing/auth/404 stay in the main bundle (first paint); everything else loads on demand.
+const Catalog = lazy(() => import("./pages/Catalog"));
+const CourseDetails = lazy(() => import("./pages/CourseDetails"));
+const Player = lazy(() => import("./pages/Player"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Certificate = lazy(() => import("./pages/Certificate"));
+const Account = lazy(() => import("./pages/Account"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const Categories = lazy(() => import("./pages/Categories"));
+const CourseForm = lazy(() => import("./pages/CourseForm"));
 
 export default function App() {
   const dispatch = useDispatch<AppDispatch>();
@@ -53,6 +55,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <div ref={pageRef} tabIndex={-1} className="flex-1 outline-none">
+        <Suspense fallback={<div className="p-10 text-center">Loading…</div>}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -70,6 +73,7 @@ export default function App() {
           <Route path="/instructor/categories" element={<ProtectedRoute role="instructor"><Categories /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </div>
       <Footer />
     </div>
