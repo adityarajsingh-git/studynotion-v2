@@ -57,6 +57,8 @@ export default function Analytics() {
     );
   if (!data) return <main className="mx-auto max-w-4xl px-5 py-16">Loading analytics…</main>;
 
+  const peak = Math.max(1, ...data.enrolments.map((d) => d.count));
+  const enrolTotal = data.enrolments.reduce((n, d) => n + d.count, 0);
   const maxRating = Math.max(1, ...data.reviews.histogram.map((h) => h.count));
   return (
     <main className="mx-auto max-w-4xl px-5 py-10">
@@ -69,6 +71,28 @@ export default function Analytics() {
         <Tile label="Finished the course" value={String(data.completed)} />
         <Tile label="Completion rate" value={`${data.completionRate}%`} />
       </div>
+
+      <section className="mt-10" aria-labelledby="enrol-heading">
+        <h2 id="enrol-heading" className="text-xl font-semibold text-cream">New enrolments, last 30 days</h2>
+        {data.enrolments.every((d) => d.count === 0) ? (
+          <p className="mt-3 text-muted">No enrolments in the last 30 days.</p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-muted">{enrolTotal} in the last 30 days (peak {peak} in a day).</p>
+            <ol aria-label="Enrolments per day" className="mt-4 flex h-32 items-end gap-0.5">
+              {data.enrolments.map((d) => (
+                <li key={d.date} title={`${d.date}: ${d.count}`} aria-label={`${d.date}: ${d.count}`}
+                  className="flex h-full flex-1 items-end">
+                  <div className="w-full bg-amber" style={{ height: d.count ? `${Math.max(4, (d.count / peak) * 100)}%` : "2px", opacity: d.count ? 1 : 0.25 }} />
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        {data.undated > 0 && (
+          <p className="mt-2 text-xs text-muted">{data.undated} earlier {data.undated === 1 ? "enrolment has" : "enrolments have"} no date recorded.</p>
+        )}
+      </section>
 
       <section className="mt-10" aria-labelledby="lesson-heading">
         <h2 id="lesson-heading" className="text-xl font-semibold text-cream">Lesson completion</h2>

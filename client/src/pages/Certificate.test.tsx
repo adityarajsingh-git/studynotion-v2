@@ -29,6 +29,13 @@ describe("Certificate page", () => {
     expect(print).toHaveBeenCalled();
   });
 
+  it("issues the certificate on the stored completion date", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: aCourse() });
+    vi.spyOn(api, "progress").mockResolvedValue({ ...prog(2), completedAt: "2026-03-05T10:00:00.000Z" });
+    render();
+    expect(await screen.findByText("Issued on 5 March 2026")).toBeTruthy();
+  });
+
   it("explains what is missing when the course is not finished", async () => {
     vi.spyOn(api, "course").mockResolvedValue({ course: aCourse() });
     vi.spyOn(api, "progress").mockResolvedValue(prog(1));

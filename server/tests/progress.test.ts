@@ -80,4 +80,27 @@ describe("lesson progress", () => {
     expect((await request(app).get("/api/v2/courses/progress/mine").set(auth(fresh.token))).body.progress).toEqual({});
     expect((await request(app).get("/api/v2/courses/progress/mine")).status).toBe(401);
   });
+
+  it("stamps completedAt on first 100%, keeps it stable, and clears it when a lesson is unticked", async () => {
+    const { course, ids } = await seed();
+    const s = await makeUser(app);
+    await request(app).post(`/api/v2/courses/${course._id}/enroll`).set(auth(s.token));
+    let res = await request(app).get(url(course._id)).set(auth(s.token));
+    expect(res.body.completedAt).toBeNull();
+
+    for (const id of ids.slice(0, 3)) await request(app).put(url(course._id, id)).set(auth(s.token));
+    res = await request(app).put(url(course._id, ids[3])).set(auth(s.token));
+    expect(res.body.percent).toBe(100);
+    const first = res.body.completedAt;
+    expect(first).toBeTruthy();
+
+    await new Promise((r) => setTimeout(r, 5));
+    res = await request(app).get(url(course._id)).set(auth(s.token));
+    expect(res.body.completedAt).toBe(first);
+
+    res = await request(app).delete(url(course._id, ids[3])).set(auth(s.token));
+    expect(res.body.completedAt).toBeNull();
+    res = await request(app).put(url(course._id, ids[3])).set(auth(s.token));
+    expect(res.body.completedAt).toBeTruthy();
+  });
 });

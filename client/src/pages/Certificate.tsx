@@ -6,8 +6,8 @@ import { RootState } from "../store/store";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 /**
- * Printable completion certificate. Only shown at 100% progress; the date is the day it is
- * viewed because the server does not store a completion timestamp.
+ * Printable completion certificate. Only shown at 100% progress. The date is the server's
+ * completion timestamp; courses finished before it was tracked fall back to today.
  */
 export default function Certificate() {
   const { id } = useParams();
@@ -55,7 +55,7 @@ export default function Certificate() {
       </div>,
     );
 
-  const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const date = new Date(progress.completedAt ?? Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   return shell(
     <>
       <div className="mb-4 flex items-center justify-between print:hidden">

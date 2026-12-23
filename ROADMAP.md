@@ -59,12 +59,13 @@ Learner experience
 - [x] Learner can save courses to a wishlist from the course page; dashboard shows a "Saved for later" section (`PUT/DELETE /courses/:id/wishlist`, `GET /courses/wishlist/mine`; enrolling removes the course)
 - [x] Save/unsave heart directly on catalog cards (hidden when signed out, enrolled, or the owner; failures show an alert and leave the heart unchanged)
 - [x] Printable certificate page (`/courses/:id/certificate`) for a 100%-complete course: name, course, instructor, date; Print button, nav/footer hidden in print; unfinished/error states; linked from the course page
-- [ ] Certificate shows the real completion date (needs a completion timestamp on the model; today it shows the viewing date)
+- [x] Certificate shows the real completion date (`User.completions` stamped when progress first hits 100%, returned as `completedAt`; pre-existing completions fall back to the viewing date)
 - [x] Catalog can filter by price (free / paid / max price), kept in the URL (`price=free|paid`, `maxPrice=N` on `GET /courses`)
 
 Instructor tools
 - [x] Instructor analytics page per course (`GET /courses/:id/analytics`, `/instructor/courses/:id/analytics`): enrolments, completion rate per lesson, rating distribution; linked from dashboard cards
-- [ ] Analytics time series (enrolments over time) — needs an enrolment timestamp on the model
+- [x] Analytics time series: zero-filled 30-day enrolments chart from `User.enrollments`; older undated enrolments are reported separately
+- [ ] Backfill script/seed update so legacy enrolments and completions get dates
 - [x] Instructor can reply once to a review; reply shows under the review (`PUT/DELETE /courses/:id/reviews/:reviewId/reply`, owner-only, Reply / Edit / Remove on the course page)
 - [x] Instructor can manage their own categories: `/instructor/categories` page to add, rename and delete (`GET /categories/mine`, `PATCH/DELETE /categories/:id`); only the creator can change one, delete is blocked (409) while courses use it; seeded categories stay read-only
 

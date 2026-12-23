@@ -10,6 +10,10 @@ export interface IUser extends Document {
   enrolledCourses: Types.ObjectId[];
   completedLessons: Types.ObjectId[]; // ids of embedded lesson subdocs
   wishlist: Types.ObjectId[]; // saved course ids
+  /** When each enrolment happened. Enrolments from before this field have no entry. */
+  enrollments: { course: Types.ObjectId; at: Date }[];
+  /** When a learner first reached 100% in a course; removed again if they un-tick a lesson. */
+  completions: { course: Types.ObjectId; at: Date }[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +27,8 @@ const userSchema = new Schema<IUser>(
     enrolledCourses: [{ type: Schema.Types.ObjectId, ref: "Course" }],
     completedLessons: [{ type: Schema.Types.ObjectId }],
     wishlist: [{ type: Schema.Types.ObjectId, ref: "Course" }],
+    enrollments: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
+    completions: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
   },
   { timestamps: true }
 );

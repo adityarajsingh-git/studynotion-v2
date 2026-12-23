@@ -24,6 +24,10 @@ export interface CourseAnalytics {
   enrolled: number; completed: number; completionRate: number;
   lessons: { _id: string; title: string; completed: number; percent: number }[];
   reviews: { average: number; count: number; histogram: { rating: number; count: number }[] };
+  /** Last 30 UTC days, oldest first, zero-filled. */
+  enrolments: { date: string; count: number }[];
+  /** Enrolments from before timestamps existed — not placed on any day. */
+  undated: number;
 }
 
 export interface ApiCourse {
@@ -42,7 +46,11 @@ export interface ApiCourse {
 }
 
 /** Learner progress for one course; the server recomputes it on every call. */
-export interface Progress { completedLessonIds: string[]; completed: number; total: number; percent: number }
+export interface Progress {
+  completedLessonIds: string[]; completed: number; total: number; percent: number;
+  /** ISO time the learner first reached 100%; null if unfinished or finished before this was tracked. */
+  completedAt?: string | null;
+}
 
 export interface ApiReview {
   _id: string; rating: number; comment: string; createdAt: string; user: { _id: string; name: string };

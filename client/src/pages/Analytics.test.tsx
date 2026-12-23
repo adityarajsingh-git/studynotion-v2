@@ -15,6 +15,7 @@ const data = (o: Partial<CourseAnalytics> = {}): CourseAnalytics => ({
   enrolled: 4, completed: 1, completionRate: 25,
   lessons: [{ _id: "l1", title: "Intro", completed: 4, percent: 100 }, { _id: "l2", title: "Hooks", completed: 1, percent: 25 }],
   reviews: { average: 4.5, count: 2, histogram: [1, 2, 3, 4, 5].map((r) => ({ rating: r, count: r >= 4 ? 1 : 0 })) },
+  enrolments: [{ date: "2026-12-23", count: 1 }, { date: "2026-12-24", count: 3 }], undated: 1,
   ...o,
 });
 
@@ -27,15 +28,19 @@ describe("Analytics page", () => {
     expect(screen.getByRole("progressbar", { name: "Hooks" }).getAttribute("aria-valuenow")).toBe("25");
     expect(screen.getByRole("progressbar", { name: "5 stars" }).getAttribute("aria-valuenow")).toBe("100");
     expect(screen.getByText(/4.5 average from 2 reviews/)).toBeTruthy();
+    expect(screen.getByText(/4 in the last 30 days \(peak 3 in a day\)/)).toBeTruthy();
+    expect(screen.getByLabelText("2026-12-24: 3")).toBeTruthy();
+    expect(screen.getByText(/1 earlier enrolment has no date recorded/)).toBeTruthy();
   });
 
   it("shows empty states for no students and no reviews", async () => {
     vi.spyOn(api, "analytics").mockResolvedValue({
-      analytics: data({ enrolled: 0, completed: 0, completionRate: 0, reviews: { average: 0, count: 0, histogram: [] } }),
+      analytics: data({ enrolled: 0, completed: 0, completionRate: 0, enrolments: [{ date: "2026-12-24", count: 0 }], undated: 0, reviews: { average: 0, count: 0, histogram: [] } }),
     });
     render();
     expect(await screen.findByText(/No students yet/)).toBeTruthy();
     expect(screen.getByText("No reviews yet.")).toBeTruthy();
+    expect(screen.getByText("No enrolments in the last 30 days.")).toBeTruthy();
   });
 
   it("shows the error with Retry and recovers", async () => {

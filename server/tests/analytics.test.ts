@@ -66,4 +66,24 @@ describe("course analytics", () => {
     expect((await get(draft.course._id, draft.owner.token)).status).toBe(200);
     expect((await get("nope", other.token)).status).toBe(404);
   });
+
+  it("builds a zero-filled 30-day enrolment series and counts undated enrolments", async () => {
+    const { owner, course } = await seed();
+    const a = await makeUser(app);
+    const b = await makeUser(app); // enrolled before timestamps existed
+    const c = await makeUser(app);
+    await request(app).post(`/api/v2/courses/${course._id}/enroll`).set(auth(a.token));
+    await request(app).post(`/api/v2/courses/${course._id}/enroll`).set(auth(c.token));
+    await Course.findByIdAndUpdate(course._id, { $addToSet: { students: b.user.id } });
+    const old = new Date(Date.now() - 45 * 86400000);
+    await User.updateOne({ _id: c.user.id }, { $set: { "enrollments.0.at": old } });
+
+    const { analytics } = (await get(course._id, owner.token)).body;
+    expect(analytics.enrolments).toHaveLength(30);
+    expect(analytics.enrolments[29].date).toBe(new Date().toISOString().slice(0, 10));
+    expect(analytics.enrolments[29].count).toBe(1);
+    expect(analytics.enrolments.reduce((n: number, d: { count: number }) => n + d.count, 0)).toBe(1);
+    // b has no timestamp; c's is outside the window but dated — only b is "undated".
+    expect(analytics.undated).toBe(1);
+  });
 });
