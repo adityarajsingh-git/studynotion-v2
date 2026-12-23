@@ -3,7 +3,7 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { api, ApiCourse, Progress } from "../lib/api";
-import { formatDuration, totalMinutes } from "../lib/format";
+import { formatDuration, formatPrice, totalMinutes } from "../lib/format";
 import { AppDispatch, RootState } from "../store/store";
 import { refreshUser } from "../store/authSlice";
 
@@ -22,7 +22,16 @@ export default function CourseDetails() {
   const enrolled = !!user?.enrolledCourses.some((c) => c._id === id);
 
   useEffect(() => {
-    if (id) api.course(id).then((d) => setCourse(d.course)).catch((e) => setMsg(e.message));
+    if (!id) return;
+    // Drop the previous course so navigating between courses shows "Loading…"
+    // instead of the old page; the stale flag ignores a superseded response.
+    let stale = false;
+    setCourse(null);
+    setMsg("");
+    api.course(id)
+      .then((d) => { if (!stale) setCourse(d.course); })
+      .catch((e) => { if (!stale) setMsg(e.message); });
+    return () => { stale = true; };
   }, [id, attempt]);
 
   // Progress is secondary to the course content: a failed load just leaves
@@ -95,7 +104,7 @@ export default function CourseDetails() {
       <p className="mt-6 max-w-2xl">{course.description}</p>
 
       <div className="mt-8 flex items-center gap-5">
-        <span className="text-2xl font-bold text-cream">₹{course.price}</span>
+        <span className="text-2xl font-bold text-cream">{formatPrice(course.price)}</span>
         {isOwner
           ? <>
               {course.status === "draft" && <span className="text-sm">Draft — only you can see this.</span>}
@@ -128,6 +137,9 @@ export default function CourseDetails() {
           </div>
           <p className="mt-2 text-sm">{progress.completed} of {progress.total} lessons done · {progress.percent}%</p>
         </div>
+      )}
+      {progress && progress.total > 0 && progress.percent === 100 && (
+        <p role="status" className="mt-2 text-sm font-semibold text-amber">🎉 Course complete — nice work!</p>
       )}
       {progressErr && <p role="alert" className="mt-2 text-sm text-amber">{progressErr}</p>}
       <ul className="mt-4 space-y-2">

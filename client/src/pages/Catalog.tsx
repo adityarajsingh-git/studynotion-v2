@@ -70,9 +70,12 @@ export default function Catalog() {
                 </button>
               </div>
             : <p className="mt-10">No courses match. Run <code className="text-amber">npm run seed</code> in <code>server/</code> for demo data.</p>
-          : <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {courses.map((c) => <CourseCard key={c._id} course={c} />)}
-            </div>
+          : <>
+              <p role="status" className="mt-6 text-sm">{courses.length} {courses.length === 1 ? "course" : "courses"}</p>
+              <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {courses.map((c) => <CourseCard key={c._id} course={c} />)}
+              </div>
+            </>
       )}
     </main>
   );

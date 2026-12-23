@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ApiCourse } from "../lib/api";
-import { formatDuration, totalMinutes } from "../lib/format";
+import { formatDuration, formatPrice, totalMinutes } from "../lib/format";
 
 export default function CourseCard({ course }: { course: ApiCourse }) {
   const mins = totalMinutes(course.lessons);
@@ -19,7 +19,7 @@ export default function CourseCard({ course }: { course: ApiCourse }) {
         <p className="line-clamp-2 flex-1 text-sm">{course.description}</p>
         <div className="flex items-center justify-between pt-2 text-sm">
           <span className="text-muted">{course.lessons.length} lessons · {formatDuration(mins)}</span>
-          <span className="font-bold text-cream">₹{course.price}</span>
+          <span className="font-bold text-cream">{formatPrice(course.price)}</span>
         </div>
       </div>
     </Link>

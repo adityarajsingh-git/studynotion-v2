@@ -112,4 +112,10 @@ describe("Signup", () => {
     expect(screen.queryByText("Invalid credentials")).not.toBeInTheDocument();
     expect(store.getState().auth.error).toBeNull();
   });
+
+  it("shows the password rule as visible help text tied to the input", () => {
+    renderWithProviders(<Signup />);
+    expect(screen.getByText("Use at least 6 characters.")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Password/)).toHaveAttribute("aria-describedby", "pw-help");
+  });
 });

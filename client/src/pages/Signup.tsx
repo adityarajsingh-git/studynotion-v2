@@ -41,9 +41,10 @@ export default function Signup() {
         </label>
         <label className="block text-sm">
           <span className="mb-1 block">Password</span>
-          <input value={form.password} onChange={set("password")} type="password" required minLength={6} placeholder="Password (min 6 chars)"
+          <input value={form.password} onChange={set("password")} type="password" required minLength={6} placeholder="Password (min 6 chars)" aria-describedby="pw-help"
             className="w-full rounded-xl border border-edge bg-panel px-4 py-3 text-cream outline-none focus:border-amber" />
         </label>
+        <p id="pw-help" className="-mt-2 text-xs">Use at least 6 characters.</p>
         <div className="flex gap-3">
           {(["student", "instructor"] as const).map((r) => (
             <button type="button" key={r} aria-pressed={form.role === r} onClick={() => setForm((f) => ({ ...f, role: r }))}

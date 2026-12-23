@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { api } from "../lib/api";
 import CourseDetails from "./CourseDetails";
 import Dashboard from "./Dashboard";
@@ -213,5 +213,45 @@ describe("CourseDetails", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
     expect(screen.getByRole("checkbox", { name: /Intro/ })).not.toBeChecked();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  });
+  it("shows a success state at 100% progress and not before", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockResolvedValue(prog(["l1"]));
+    vi.spyOn(api, "setLessonDone").mockResolvedValue(prog(["l1", "l2"]));
+
+    renderDetails(enrolledStore());
+
+    await screen.findByRole("progressbar");
+    expect(screen.queryByText(/Course complete/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Hooks/ }));
+    expect(await screen.findByText(/Course complete/)).toBeInTheDocument();
+  });
+
+  it("shows Loading instead of the previous course while navigating to another one", async () => {
+    let release: (v: { course: typeof course }) => void = () => {};
+    vi.spyOn(api, "course").mockImplementation((id: string) =>
+      id === "c1" ? Promise.resolve({ course }) : new Promise((r) => { release = r; }));
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/courses/:id" element={<><Link to="/courses/c2">next</Link><CourseDetails /></>} />
+      </Routes>,
+      { store: makeStore({ user: aUser(), booted: true }), route: "/courses/c1" }
+    );
+
+    expect(await screen.findByRole("heading", { name: "React from Zero" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "next" }));
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "React from Zero" })).not.toBeInTheDocument();
+
+    release({ course: aCourse({ _id: "c2", title: "Second Course" }) });
+    expect(await screen.findByRole("heading", { name: "Second Course" })).toBeInTheDocument();
+  });
+
+  it("shows Free instead of ₹0 for a free course", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: aCourse({ _id: "c1", price: 0 }) });
+    renderDetails();
+    expect(await screen.findByText("Free")).toBeInTheDocument();
+    expect(screen.queryByText("₹0")).not.toBeInTheDocument();
   });
 });

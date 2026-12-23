@@ -32,12 +32,12 @@ secret, a paid service or an owner decision.
 ## Next up (refreshed 2026-12-24)
 - [x] Course owner sees "Edit course" instead of Enroll on their own course page (a draft shows a "Draft" note)
 - [x] Instructor dashboard cards link the title to the public course page (published courses only)
-- [ ] Free courses (price 0) show "Free" instead of "₹0" on cards, course page and dashboard
-- [ ] Catalog shows a result count ("12 courses") announced politely to screen readers
-- [ ] Course page resets to "Loading…" when navigating between courses instead of showing the previous one
-- [ ] Course page shows a "Course complete" success state at 100% progress
-- [ ] Signup shows the password rule ("at least 6 characters") as visible help text, not only the placeholder
-- [ ] Server rejects an instructor enrolling in their own course (409) so the rule holds beyond the UI
+- [x] Free courses (price 0) show "Free" instead of "₹0" on cards, course page and dashboard
+- [x] Catalog shows a result count ("12 courses") announced politely to screen readers
+- [x] Course page resets to "Loading…" when navigating between courses instead of showing the previous one
+- [x] Course page shows a "Course complete" success state at 100% progress
+- [x] Signup shows the password rule ("at least 6 characters") as visible help text, not only the placeholder
+- [x] Server rejects an instructor enrolling in their own course (409) so the rule holds beyond the UI
 - [ ] Catalog pagination (server `page`/`limit` + "Load more")
 - [ ] Logout confirms nothing but clears course-form drafts / in-flight state (audit for stale user data after logout)
 

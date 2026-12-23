@@ -349,6 +349,10 @@ export async function enroll(req: Request, res: Response) {
     return res.status(404).json({ success: false, message: "Course not found" });
 
   const userId = req.user!.id;
+  // An instructor already has full access to their own course; enrolling would
+  // inflate its student count and put it on their own learner dashboard.
+  if (String(course.instructor) === userId)
+    return res.status(409).json({ success: false, message: "You can't enroll in your own course" });
   if (course.students.some((s) => String(s) === userId))
     return res.status(409).json({ success: false, message: "Already enrolled" });
 

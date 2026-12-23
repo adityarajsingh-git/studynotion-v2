@@ -15,3 +15,8 @@ export function formatDuration(totalMin: number): string {
 export function totalMinutes(lessons: { durationMin: number }[]): number {
   return lessons.reduce((sum, l) => sum + (l.durationMin || 0), 0);
 }
+
+/** Price label: a zero price reads "Free" rather than "₹0". */
+export function formatPrice(price: number): string {
+  return price > 0 ? `₹${price}` : "Free";
+}

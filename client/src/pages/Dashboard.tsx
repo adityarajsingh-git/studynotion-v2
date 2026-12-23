@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { RootState } from "../store/store";
 import { api, ApiCourse } from "../lib/api";
+import { formatPrice } from "../lib/format";
 
 /** A11y: the meaning lives in the label text ("Draft"/"Published") — colour
  * (muted vs amber) is only reinforcement. */
@@ -82,7 +83,7 @@ function InstructorCourses() {
               </div>
               <div className="mt-2 flex items-center justify-between text-sm">
                 <span className="text-muted">
-                  {c.studentCount} {c.studentCount === 1 ? "student" : "students"} · ₹{c.price}
+                  {c.studentCount} {c.studentCount === 1 ? "student" : "students"} · {formatPrice(c.price)}
                 </span>
                 <Link to={`/instructor/courses/${c._id}/edit`} className="text-amber hover:underline">
                   Edit
@@ -141,7 +142,7 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
               <Link to={`/courses/${c._id}`} className="font-semibold text-cream after:absolute after:inset-0 after:rounded-2xl">
                 {c.title}
               </Link>
-              <div className="mt-1 text-sm">₹{c.price}</div>
+              <div className="mt-1 text-sm">{formatPrice(c.price)}</div>
               {progress[c._id] && (
                 <div className="mt-3">
                   <div role="progressbar" aria-label={`Progress in ${c.title}`} aria-valuemin={0} aria-valuemax={100}

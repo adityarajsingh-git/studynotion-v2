@@ -690,3 +690,16 @@ describe("DELETE /api/v2/courses/:id", () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe("enroll — own course", () => {
+  it("rejects an instructor enrolling in their own course with 409", async () => {
+    const { instructor, react } = await seedCatalog();
+    const res = await request(app)
+      .post(`/api/v2/courses/${react._id}/enroll`)
+      .set(auth(instructor.token));
+    expect(res.status).toBe(409);
+    expect(res.body.success).toBe(false);
+    const after = await request(app).get(`/api/v2/courses/${react._id}`);
+    expect(after.body.course.studentCount).toBe(0);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, totalMinutes } from "./format";
+import { formatDuration, formatPrice, totalMinutes } from "./format";
 
 describe("formatDuration", () => {
   // Regression: Math.round(mins / 60) rendered every sub-30-minute course as "0h".
@@ -39,5 +39,12 @@ describe("totalMinutes", () => {
 
   it("tolerates missing durations", () => {
     expect(totalMinutes([{ durationMin: 10 }, { durationMin: undefined as never }])).toBe(10);
+  });
+});
+
+describe("formatPrice", () => {
+  it("shows Free for zero and the rupee amount otherwise", () => {
+    expect(formatPrice(0)).toBe("Free");
+    expect(formatPrice(499)).toBe("₹499");
   });
 });

@@ -36,4 +36,9 @@ describe("CourseCard", () => {
     renderWithProviders(<CourseCard course={aCourse({ category: undefined })} />);
     expect(screen.getByText("Course")).toBeInTheDocument();
   });
+
+  it("shows Free for a zero price", () => {
+    renderWithProviders(<CourseCard course={aCourse({ price: 0 })} />);
+    expect(screen.getByText("Free")).toBeInTheDocument();
+  });
 });

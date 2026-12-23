@@ -141,4 +141,15 @@ describe("Catalog", () => {
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
     expect(spy).toHaveBeenLastCalledWith("?search=react");
   });
+
+  it("announces the result count politely", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    vi.spyOn(api, "courses").mockResolvedValue({
+      courses: [aCourse({ _id: "c1" }), aCourse({ _id: "c2", title: "Other" })],
+    });
+
+    renderWithProviders(<Catalog />);
+
+    expect(await screen.findByRole("status")).toHaveTextContent("2 courses");
+  });
 });
