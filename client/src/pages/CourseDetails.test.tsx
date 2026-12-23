@@ -242,6 +242,7 @@ describe("CourseDetails", () => {
     expect(screen.queryByText(/Course complete/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox", { name: /Hooks/ }));
     expect(await screen.findByText(/Course complete/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View certificate" }).getAttribute("href")).toBe("/courses/c1/certificate");
   });
 
   it("shows Loading instead of the previous course while navigating to another one", async () => {

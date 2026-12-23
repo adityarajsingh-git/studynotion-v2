@@ -187,7 +187,10 @@ export default function CourseDetails() {
         </div>
       )}
       {progress && progress.total > 0 && progress.percent === 100 && (
-        <p role="status" className="mt-2 text-sm font-semibold text-amber">🎉 Course complete — nice work!</p>
+        <p role="status" className="mt-2 text-sm font-semibold text-amber">
+          🎉 Course complete — nice work!{" "}
+          <Link to={`/courses/${course._id}/certificate`} className="underline hover:text-cream">View certificate</Link>
+        </p>
       )}
       {progressErr && <p role="alert" className="mt-2 text-sm text-amber">{progressErr}</p>}
       <ul className="mt-4 space-y-2">

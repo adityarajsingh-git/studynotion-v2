@@ -14,6 +14,7 @@ import Catalog from "./pages/Catalog";
 import CourseDetails from "./pages/CourseDetails";
 import Player from "./pages/Player";
 import Dashboard from "./pages/Dashboard";
+import Certificate from "./pages/Certificate";
 import Account from "./pages/Account";
 import Analytics from "./pages/Analytics";
 import CourseForm from "./pages/CourseForm";
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/courses/:id" element={<CourseDetails />} />
           <Route path="/courses/:id/learn" element={<ProtectedRoute><Player /></ProtectedRoute>} />
           <Route path="/courses/:id/learn/:lessonId" element={<ProtectedRoute><Player /></ProtectedRoute>} />
+          <Route path="/courses/:id/certificate" element={<ProtectedRoute><Certificate /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
           <Route path="/instructor/courses/new" element={<ProtectedRoute role="instructor"><CourseForm /></ProtectedRoute>} />

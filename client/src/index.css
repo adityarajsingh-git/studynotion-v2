@@ -4,3 +4,5 @@
 
 body { @apply bg-ink text-muted font-sans antialiased; }
 ::selection { @apply bg-amber text-ink; }
+
+@media print { body { background: #fff; } }
