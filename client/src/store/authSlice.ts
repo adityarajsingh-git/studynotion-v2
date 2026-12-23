@@ -40,6 +40,8 @@ const slice = createSlice({
   name: "auth",
   initialState,
   reducers: {
+    /** Replaces the session user with a fresh server copy (e.g. after a profile edit). */
+    userUpdated(state, a: PayloadAction<ApiUser>) { state.user = a.payload; },
     logout(state) { setToken(null); state.user = null; },
     // Login and Signup share one error field — each clears it on mount so a
     // failure on one form doesn't surface on the other.
@@ -57,5 +59,5 @@ const slice = createSlice({
   },
 });
 
-export const { logout, clearAuthError } = slice.actions;
+export const { logout, clearAuthError, userUpdated } = slice.actions;
 export default slice.reducer;

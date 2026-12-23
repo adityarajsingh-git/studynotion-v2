@@ -23,6 +23,9 @@ export default function Navbar() {
               <NavLink to="/dashboard" className={({ isActive }) => isActive ? "text-amber" : "hover:text-cream"}>
                 Dashboard
               </NavLink>
+              <NavLink to="/account" className={({ isActive }) => isActive ? "text-amber" : "hover:text-cream"}>
+                Account
+              </NavLink>
               <button
                 onClick={() => { dispatch(logout()); nav("/"); }}
                 className="rounded-lg border border-edge px-4 py-1.5 hover:border-amber hover:text-cream"

@@ -28,6 +28,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 📄 Course pages — lessons, duration, instructor, enrollment, per-lesson completion with a progress bar (also on dashboard cards)
 - 🧑‍🎓 Dashboard — profile + enrolled courses (instructors: their courses with student counts)
 - ▶️ Course player — enrolled learners (and the owner, as a preview) read lessons one by one with previous/next navigation and a done toggle
+- ⚙️ Account settings — edit your name and change your password (current password required)
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 

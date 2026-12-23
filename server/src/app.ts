@@ -28,7 +28,7 @@ export function createApp() {
     legacyHeaders: false,
     skip: () => process.env.NODE_ENV === "test",
   });
-  app.use(["/api/v2/auth/signup", "/api/v2/auth/login"], authLimiter);
+  app.use(["/api/v2/auth/signup", "/api/v2/auth/login", "/api/v2/auth/password"], authLimiter);
 
   app.get("/api/v2/health", (_req, res) =>
     res.json({ success: true, service: "studynotion-v2-api", time: new Date().toISOString() })

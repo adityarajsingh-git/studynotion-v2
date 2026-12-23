@@ -68,3 +68,40 @@ export async function me(req: Request, res: Response) {
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
   return res.json({ success: true, user: serializeUser(user) });
 }
+
+/** Display name is the only profile field a user may edit; email and role are identity. */
+export async function updateMe(req: Request, res: Response) {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  if (!name) return res.status(400).json({ success: false, message: "Name is required" });
+  if (name.length > 80) return res.status(400).json({ success: false, message: "Name must be at most 80 characters" });
+
+  const user = await User.findByIdAndUpdate(req.user!.id, { name }, { new: true }).populate(
+    "enrolledCourses",
+    ENROLLED_FIELDS
+  );
+  if (!user) return res.status(404).json({ success: false, message: "User not found" });
+  return res.json({ success: true, user: serializeUser(user) });
+}
+
+/**
+ * A wrong current password answers 400, never 401: the client treats any 401 on
+ * a token-bearing call as "session expired" and logs the user out.
+ */
+export async function changePassword(req: Request, res: Response) {
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword)
+    return res.status(400).json({ success: false, message: "currentPassword and newPassword are required" });
+  if (newPassword.length < 6)
+    return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
+
+  const user = await User.findById(req.user!.id).select("+password");
+  if (!user) return res.status(404).json({ success: false, message: "User not found" });
+  if (!(await bcrypt.compare(currentPassword, user.password)))
+    return res.status(400).json({ success: false, message: "Current password is incorrect" });
+  if (currentPassword === newPassword)
+    return res.status(400).json({ success: false, message: "New password must differ from the current one" });
+
+  user.password = await bcrypt.hash(newPassword, 10);
+  await user.save();
+  return res.json({ success: true, message: "Password updated" });
+}

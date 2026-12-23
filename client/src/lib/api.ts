@@ -99,6 +99,10 @@ export const api = {
   login: (body: { email: string; password: string }) =>
     request<{ token: string; user: ApiUser }>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
   me: () => request<{ user: ApiUser }>("/auth/me"),
+  updateProfile: (body: { name: string }) =>
+    request<{ user: ApiUser }>("/auth/me", { method: "PATCH", body: JSON.stringify(body) }),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request<{ message: string }>("/auth/password", { method: "PUT", body: JSON.stringify(body) }),
   courses: (q = "") =>
     request<{ courses: ApiCourse[]; page?: number; total?: number; hasMore?: boolean }>(`/courses${q}`),
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),

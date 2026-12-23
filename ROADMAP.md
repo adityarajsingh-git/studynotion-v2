@@ -50,7 +50,7 @@ secret, a paid service or an owner decision.
 
 ## Backlog (refreshed 2026-12-24)
 Account and profile
-- [ ] Account settings page (`/account`): user can edit their display name and change their password (current password required); server `PATCH /auth/me` + `PUT /auth/password`, success and error states, link in the navbar
+- [x] Account settings page (`/account`): user can edit their display name and change their password (current password required); server `PATCH /auth/me` + `PUT /auth/password`, success and error states, link in the navbar
 - [ ] User can delete their account (password confirmation); instructors with courses that have students are blocked with a clear message
 - [ ] Forgot-password email flow (owner — needs an email provider)
 
