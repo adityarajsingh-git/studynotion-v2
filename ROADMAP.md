@@ -38,7 +38,8 @@ secret, a paid service or an owner decision.
 - [x] Course page shows a "Course complete" success state at 100% progress
 - [x] Signup shows the password rule ("at least 6 characters") as visible help text, not only the placeholder
 - [x] Server rejects an instructor enrolling in their own course (409) so the rule holds beyond the UI
-- [ ] Catalog pagination (server `page`/`limit` + "Load more")
+- [x] Catalog pagination (server `page`/`limit` + "Load more")
+- [ ] Catalog page number survives a reload / back navigation (filters + loaded pages in the URL query)
 - [ ] Logout confirms nothing but clears course-form drafts / in-flight state (audit for stale user data after logout)
 
 ## Reliability and accessibility

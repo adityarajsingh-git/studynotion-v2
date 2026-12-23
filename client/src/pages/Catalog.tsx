@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { api, ApiCourse } from "../lib/api";
 import CourseCard from "../components/CourseCard";
@@ -13,6 +13,21 @@ export default function Catalog() {
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const [err, setErr] = useState("");
   const [attempt, setAttempt] = useState(0);
+  // Pagination: the main effect loads page 1; "Load more" appends further pages.
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState<number | undefined>();
+  const [hasMore, setHasMore] = useState(false);
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
+  // Bumped whenever page 1 is refetched, so a slow "Load more" for old filters is dropped.
+  const generation = useRef(0);
+
+  const params = (p: number) => {
+    const q = new URLSearchParams();
+    if (cat) q.set("category", cat);
+    if (query) q.set("search", query);
+    if (p > 1) q.set("page", String(p));
+    return q.toString() ? `?${q}` : "";
+  };
 
   useEffect(() => { api.categories().then((d) => setCats(d.categories)).catch(() => {}); }, []);
 
@@ -25,15 +40,33 @@ export default function Catalog() {
   useEffect(() => {
     // Cleanup flags a superseded request so a slow, older response can't overwrite a newer one.
     let stale = false;
+    generation.current++;
     setState("loading");
-    const q = new URLSearchParams();
-    if (cat) q.set("category", cat);
-    if (query) q.set("search", query);
-    api.courses(q.toString() ? `?${q}` : "")
-      .then((d) => { if (!stale) { setCourses(d.courses); setState("ok"); } })
+    setMore("idle");
+    api.courses(params(1))
+      .then((d) => {
+        if (stale) return;
+        setCourses(d.courses); setPage(1); setTotal(d.total); setHasMore(!!d.hasMore); setState("ok");
+      })
       .catch((e) => { if (!stale) { setErr(e.message); setState("error"); } });
     return () => { stale = true; };
   }, [cat, query, attempt]);
+
+  const loadMore = () => {
+    const gen = generation.current;
+    setMore("loading");
+    api.courses(params(page + 1))
+      .then((d) => {
+        if (gen !== generation.current) return;
+        // De-dupe by id: a course published meanwhile shifts later pages by one.
+        setCourses((prev) => {
+          const seen = new Set(prev.map((c) => c._id));
+          return [...prev, ...d.courses.filter((c) => !seen.has(c._id))];
+        });
+        setPage(page + 1); setTotal(d.total); setHasMore(!!d.hasMore); setMore("idle");
+      })
+      .catch(() => { if (gen === generation.current) setMore("error"); });
+  };
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-12">
@@ -71,10 +104,23 @@ export default function Catalog() {
               </div>
             : <p className="mt-10">No courses match. Run <code className="text-amber">npm run seed</code> in <code>server/</code> for demo data.</p>
           : <>
-              <p role="status" className="mt-6 text-sm">{courses.length} {courses.length === 1 ? "course" : "courses"}</p>
+              <p role="status" className="mt-6 text-sm">
+                {hasMore && total
+                  ? `Showing ${courses.length} of ${total} courses`
+                  : `${total ?? courses.length} ${(total ?? courses.length) === 1 ? "course" : "courses"}`}
+              </p>
               <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {courses.map((c) => <CourseCard key={c._id} course={c} />)}
               </div>
+              {more === "error" && (
+                <p role="alert" className="mt-6 text-sm text-red-400">Couldn't load more courses.</p>
+              )}
+              {hasMore && (
+                <button onClick={loadMore} disabled={more === "loading"}
+                  className="mt-6 rounded-xl border border-edge px-5 py-2.5 text-sm font-semibold text-cream hover:border-amber disabled:opacity-60">
+                  {more === "loading" ? "Loading…" : more === "error" ? "Try again" : "Load more"}
+                </button>
+              )}
             </>
       )}
     </main>

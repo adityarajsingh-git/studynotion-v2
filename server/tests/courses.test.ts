@@ -137,6 +137,58 @@ describe("GET /api/v2/courses", () => {
 // invisible everywhere EXCEPT to its own instructor on getCourse — and every
 // denial must be a 404 indistinguishable from a nonexistent id, never a 403
 // that would confirm to an id-probing caller that something hidden exists.
+describe("GET /api/v2/courses pagination", () => {
+  async function seedMany(n: number) {
+    const inst = await makeUser(app, { role: "instructor" });
+    const cat = await makeCategory();
+    for (let i = 1; i <= n; i++)
+      await makeCourse({ instructorId: inst.user.id, categoryId: String(cat._id), title: `Course ${i}` });
+  }
+
+  it("returns the first page with total and hasMore, newest first", async () => {
+    await seedMany(5);
+    const res = await request(app).get("/api/v2/courses?limit=2");
+
+    expect(res.status).toBe(200);
+    expect(res.body.courses.map((c: { title: string }) => c.title)).toEqual(["Course 5", "Course 4"]);
+    expect(res.body).toMatchObject({ page: 1, limit: 2, total: 5, hasMore: true });
+  });
+
+  it("pages never repeat or skip a course, and the last page has hasMore=false", async () => {
+    await seedMany(5);
+    const titles: string[] = [];
+    let last;
+    for (const page of [1, 2, 3]) {
+      last = await request(app).get(`/api/v2/courses?limit=2&page=${page}`);
+      titles.push(...last.body.courses.map((c: { title: string }) => c.title));
+    }
+    expect(titles).toEqual(["Course 5", "Course 4", "Course 3", "Course 2", "Course 1"]);
+    expect(last!.body.hasMore).toBe(false);
+  });
+
+  it("returns an empty page past the end, not an error", async () => {
+    await seedMany(2);
+    const res = await request(app).get("/api/v2/courses?limit=2&page=9");
+    expect(res.status).toBe(200);
+    expect(res.body.courses).toEqual([]);
+    expect(res.body.total).toBe(2);
+  });
+
+  it("counts only the filtered, published set", async () => {
+    await seedMany(3);
+    const res = await request(app).get("/api/v2/courses?search=Course 3");
+    expect(res.body.total).toBe(1);
+    expect(res.body.hasMore).toBe(false);
+  });
+
+  it("caps limit at 50 and rejects malformed page/limit with 400", async () => {
+    await seedMany(1);
+    expect((await request(app).get("/api/v2/courses?limit=500")).body.limit).toBe(50);
+    for (const q of ["page=0", "page=-1", "page=abc", "limit=0", "limit=1.5"])
+      expect((await request(app).get(`/api/v2/courses?${q}`)).status).toBe(400);
+  });
+});
+
 describe("draft courses", () => {
   async function seedDraft() {
     const { instructor, web } = await seedCatalog();

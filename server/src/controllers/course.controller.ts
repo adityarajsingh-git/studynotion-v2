@@ -25,8 +25,22 @@ function serializeCourse(course: ICourse) {
   return { ...rest, studentCount: Array.isArray(students) ? students.length : 0 };
 }
 
+const DEFAULT_LIMIT = 12;
+const MAX_LIMIT = 50;
+
+/** Parses a positive-integer query param; undefined when absent, NaN when malformed. */
+function positiveInt(v: unknown): number | undefined {
+  if (v === undefined || v === "") return undefined;
+  return /^[1-9]\d{0,8}$/.test(String(v)) ? Number(v) : NaN;
+}
+
 export async function listCourses(req: Request, res: Response) {
   const { category, search } = req.query;
+  const page = positiveInt(req.query.page) ?? 1;
+  // Capped so one request can't pull the whole catalog back through the limit knob.
+  const limit = Math.min(positiveInt(req.query.limit) ?? DEFAULT_LIMIT, MAX_LIMIT);
+  if (Number.isNaN(page) || Number.isNaN(limit))
+    return res.status(400).json({ success: false, message: "Invalid page or limit" });
   // The public catalog only ever shows published courses. Drafts are the
   // instructor's private work-in-progress — they're reachable solely through
   // getCourse, which gates per-course access to the owning instructor.
@@ -39,11 +53,23 @@ export async function listCourses(req: Request, res: Response) {
   }
   if (search) filter.title = { $regex: escapeRegex(String(search)), $options: "i" };
 
-  const courses = await Course.find(filter)
-    .populate("instructor", "name")
-    .populate("category", "name")
-    .sort("-createdAt");
-  res.json({ success: true, courses: courses.map(serializeCourse) });
+  // _id is the tiebreaker: courses created in the same millisecond would
+  // otherwise have no stable order, and a page boundary could repeat or skip one.
+  const [total, courses] = await Promise.all([
+    Course.countDocuments(filter),
+    Course.find(filter)
+      .populate("instructor", "name")
+      .populate("category", "name")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+  ]);
+  res.json({
+    success: true,
+    courses: courses.map(serializeCourse),
+    page, limit, total,
+    hasMore: page * limit < total,
+  });
 }
 
 /**

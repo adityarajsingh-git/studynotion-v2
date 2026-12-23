@@ -152,4 +152,62 @@ describe("Catalog", () => {
 
     expect(await screen.findByRole("status")).toHaveTextContent("2 courses");
   });
+
+  describe("pagination", () => {
+    const page1 = { courses: [aCourse({ _id: "c1", title: "First" })], page: 1, total: 2, hasMore: true };
+    const page2 = { courses: [aCourse({ _id: "c2", title: "Second" })], page: 2, total: 2, hasMore: false };
+
+    it("shows a partial count and appends the next page on Load more", async () => {
+      vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+      const spy = vi.spyOn(api, "courses").mockResolvedValueOnce(page1).mockResolvedValueOnce(page2);
+
+      renderWithProviders(<Catalog />);
+      expect(await screen.findByText("Showing 1 of 2 courses")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+
+      expect(await screen.findByText("Second")).toBeInTheDocument();
+      expect(screen.getByText("First")).toBeInTheDocument();
+      expect(spy).toHaveBeenLastCalledWith("?page=2");
+      expect(screen.getByText("2 courses")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+    });
+
+    it("keeps the loaded courses and offers Try again when a page fails", async () => {
+      vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+      vi.spyOn(api, "courses")
+        .mockResolvedValueOnce(page1)
+        .mockRejectedValueOnce(new Error("boom"))
+        .mockResolvedValueOnce(page2);
+
+      renderWithProviders(<Catalog />);
+      await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+
+      expect(await screen.findByText("Couldn't load more courses.")).toBeInTheDocument();
+      expect(screen.getByText("First")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByText("Second")).toBeInTheDocument();
+      expect(screen.queryByText("Couldn't load more courses.")).not.toBeInTheDocument();
+    });
+
+    it("carries the active filter into later pages and drops a stale Load more", async () => {
+      vi.spyOn(api, "categories").mockResolvedValue({ categories: CATEGORIES });
+      let resolveMore!: (v: typeof page2) => void;
+      const spy = vi.spyOn(api, "courses")
+        .mockResolvedValueOnce(page1)
+        .mockReturnValueOnce(new Promise((r) => { resolveMore = r; }))
+        .mockResolvedValue({ courses: [aCourse({ _id: "c9", title: "Filtered" })], page: 1, total: 1, hasMore: false });
+
+      renderWithProviders(<Catalog />);
+      await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      await userEvent.selectOptions(screen.getByRole("combobox"), "cat1");
+      expect(await screen.findByText("Filtered")).toBeInTheDocument();
+
+      resolveMore(page2);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(screen.queryByText("Second")).not.toBeInTheDocument();
+      expect(spy).toHaveBeenLastCalledWith("?category=cat1");
+    });
+  });
 });

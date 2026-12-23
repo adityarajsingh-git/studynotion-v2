@@ -24,7 +24,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 ## Features (today)
 
 - 🔐 Auth — signup/login with hashed passwords, JWT sessions, role-based access (student/instructor)
-- 📚 Catalog — courses with category filter + search, powered by query params
+- 📚 Catalog — courses with category filter + search and "Load more" pagination, powered by query params
 - 📄 Course pages — lessons, duration, instructor, enrollment, per-lesson completion with a progress bar (also on dashboard cards)
 - 🧑‍🎓 Dashboard — profile + enrolled courses (instructors: their courses with student counts)
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
@@ -102,8 +102,8 @@ comma-separated, no spaces around commas:
 ## Tests
 
 ```bash
-cd server && npm test     # 117 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 160 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 122 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 163 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the

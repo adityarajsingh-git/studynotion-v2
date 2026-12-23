@@ -85,7 +85,8 @@ export const api = {
   login: (body: { email: string; password: string }) =>
     request<{ token: string; user: ApiUser }>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
   me: () => request<{ user: ApiUser }>("/auth/me"),
-  courses: (q = "") => request<{ courses: ApiCourse[] }>(`/courses${q}`),
+  courses: (q = "") =>
+    request<{ courses: ApiCourse[]; page?: number; total?: number; hasMore?: boolean }>(`/courses${q}`),
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
   categories: () => request<{ categories: { _id: string; name: string }[] }>("/categories"),
   enroll: (id: string) => request<{ message: string }>(`/courses/${id}/enroll`, { method: "POST" }),
