@@ -44,6 +44,27 @@ describe("GET /api/v2/courses", () => {
     expect(by(mongo._id)).toEqual({ average: 0, count: 0 });
   });
 
+  it("sort=rating puts reviewed courses first, paginates, and rejects unknown sorts", async () => {
+    const { react, mongo } = await seedCatalog();
+    const u = await makeUser(app);
+    await request(app).post(`/api/v2/courses/${react._id}/enroll`).set(auth(u.token));
+    await request(app).put(`/api/v2/courses/${react._id}/reviews`).set(auth(u.token)).send({ rating: 5 });
+    const ids = (r: any) => r.body.courses.map((c: any) => c._id);
+
+    const byRating = await request(app).get("/api/v2/courses?sort=rating");
+    expect(ids(byRating)).toEqual([String(react._id), String(mongo._id)]);
+    expect(byRating.body.total).toBe(2);
+
+    const page2 = await request(app).get("/api/v2/courses?sort=rating&limit=1&page=2");
+    expect(ids(page2)).toEqual([String(mongo._id)]);
+    expect(page2.body.hasMore).toBe(false);
+
+    const newest = await request(app).get("/api/v2/courses?sort=newest");
+    expect(ids(newest)).toEqual([String(mongo._id), String(react._id)]);
+
+    expect((await request(app).get("/api/v2/courses?sort=price")).status).toBe(400);
+  });
+
   it("filters by category", async () => {
     const { web } = await seedCatalog();
     const res = await request(app).get(`/api/v2/courses?category=${web._id}`);

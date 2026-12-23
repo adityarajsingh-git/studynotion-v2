@@ -15,6 +15,7 @@ export default function Catalog() {
   const [cat, setCat] = useState(sp.get("category") ?? "");
   const [search, setSearch] = useState(sp.get("search") ?? "");
   const [query, setQuery] = useState((sp.get("search") ?? "").trim());
+  const [sort, setSort] = useState(sp.get("sort") === "rating" ? "rating" : "newest");
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const [err, setErr] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -33,6 +34,7 @@ export default function Catalog() {
     const q = new URLSearchParams();
     if (cat) q.set("category", cat);
     if (query) q.set("search", query);
+    if (sort !== "newest") q.set("sort", sort);
     if (p > 1) q.set("page", String(p));
     if (p === 1 && restore.current > 1) q.set("limit", String(restore.current * PAGE_SIZE));
     return q.toString() ? `?${q}` : "";
@@ -59,7 +61,7 @@ export default function Catalog() {
       })
       .catch((e) => { if (!stale) { setErr(e.message); setState("error"); } });
     return () => { stale = true; };
-  }, [cat, query, attempt]);
+  }, [cat, query, sort, attempt]);
 
   // Mirror the settled view into the URL (replace: no history entry per keystroke or page).
   useEffect(() => {
@@ -67,9 +69,10 @@ export default function Catalog() {
     const q = new URLSearchParams();
     if (cat) q.set("category", cat);
     if (query) q.set("search", query);
+    if (sort !== "newest") q.set("sort", sort);
     if (page > 1) q.set("page", String(page));
     if (q.toString() !== sp.toString()) setSp(q, { replace: true });
-  }, [state, cat, query, page]);
+  }, [state, cat, query, sort, page]);
 
   const loadMore = () => {
     const gen = generation.current;
@@ -97,6 +100,11 @@ export default function Catalog() {
           className="rounded-xl border border-edge bg-panel px-4 py-2.5 text-cream outline-none focus:border-amber">
           <option value="">All categories</option>
           {cats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+        </select>
+        <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}
+          className="rounded-xl border border-edge bg-panel px-4 py-2.5 text-cream outline-none focus:border-amber">
+          <option value="newest">Newest</option>
+          <option value="rating">Top rated</option>
         </select>
       </div>
 

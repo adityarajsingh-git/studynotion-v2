@@ -79,7 +79,7 @@ describe("Catalog", () => {
 
     renderWithProviders(<Catalog />);
     await screen.findByRole("option", { name: "Web Development" });
-    await userEvent.selectOptions(screen.getByRole("combobox"), "cat1");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Category" }), "cat1");
     expect(await screen.findByText("Newer Result")).toBeInTheDocument();
 
     resolveOld({ courses: [aCourse({ _id: "c1", title: "Older Result" })] });
@@ -95,7 +95,7 @@ describe("Catalog", () => {
     renderWithProviders(<Catalog />);
     await screen.findByRole("option", { name: "Web Development" });
 
-    await userEvent.selectOptions(screen.getByRole("combobox"), "cat1");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Category" }), "cat1");
 
     await waitFor(() => expect(spy).toHaveBeenLastCalledWith("?category=cat1"));
   });
@@ -201,7 +201,7 @@ describe("Catalog", () => {
 
       renderWithProviders(<Catalog />);
       await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
-      await userEvent.selectOptions(screen.getByRole("combobox"), "cat1");
+      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Category" }), "cat1");
       expect(await screen.findByText("Filtered")).toBeInTheDocument();
 
       resolveMore(page2);
@@ -241,5 +241,17 @@ describe("Catalog", () => {
       await userEvent.type(screen.getByLabelText("Search courses"), "go");
       await waitFor(() => expect(router.state.location.search).toBe("?search=go"));
     });
+  });
+
+  it("Sort by Top rated refetches with sort=rating and keeps it in the URL", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    const courses = vi.spyOn(api, "courses").mockResolvedValue({ courses: [aCourse({ _id: "c1", title: "React from Zero" })] });
+
+    const { router } = renderWithProviders(<Catalog />);
+    await screen.findByText("React from Zero");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "rating");
+
+    await waitFor(() => expect(courses).toHaveBeenLastCalledWith("?sort=rating"));
+    await waitFor(() => expect(router.state.location.search).toBe("?sort=rating"));
   });
 });

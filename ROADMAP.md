@@ -44,9 +44,9 @@ secret, a paid service or an owner decision.
 
 - [x] Catalog cards show the average rating (batch summary on the list endpoint)
 - [x] Review list pagination / "Show more" (server `page`/`limit`, default 10)
-- [ ] Course player remembers the last-viewed lesson and offers keyboard shortcuts (←/→)
+- [x] Course player remembers the last-viewed lesson (per user + course, localStorage) and offers ←/→ shortcuts
 - [ ] Lesson content supports Markdown (needs a sanitizing renderer — a dependency, ask first)
-- [ ] Catalog can sort by rating or newest (`sort` query param, kept in the URL)
+- [x] Catalog can sort by rating or newest (`sort` query param, kept in the URL)
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)

@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Types } from "mongoose";
+import { HydratedDocument, Types } from "mongoose";
 import { Category } from "../models/Category";
 import { Course, ICourse, ILesson } from "../models/Course";
 import { User } from "../models/User";
@@ -61,17 +61,41 @@ export async function listCourses(req: Request, res: Response) {
   }
   if (search) filter.title = { $regex: escapeRegex(String(search)), $options: "i" };
 
+  const sort = req.query.sort === undefined || req.query.sort === "" ? "newest" : String(req.query.sort);
+  if (sort !== "newest" && sort !== "rating")
+    return res.status(400).json({ success: false, message: "Invalid sort" });
+
   // _id is the tiebreaker: courses created in the same millisecond would
   // otherwise have no stable order, and a page boundary could repeat or skip one.
-  const [total, courses] = await Promise.all([
-    Course.countDocuments(filter),
-    Course.find(filter)
-      .populate("instructor", "name")
-      .populate("category", "name")
-      .sort({ createdAt: -1, _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit),
-  ]);
+  let total: number;
+  let courses: HydratedDocument<ICourse>[];
+  if (sort === "rating") {
+    // ponytail: ranks the whole filtered set in memory (ids + one grouped query);
+    // fine for a small catalog, move to a $lookup pipeline if it grows large.
+    const all = await Course.find(filter).select("_id createdAt").sort({ createdAt: -1, _id: -1 });
+    const avgs = await Review.aggregate([
+      { $match: { course: { $in: all.map((c) => c._id) } } },
+      { $group: { _id: "$course", avg: { $avg: "$rating" } } },
+    ]);
+    const avgOf = new Map(avgs.map((r) => [String(r._id), r.avg as number]));
+    // Unreviewed courses rank last; the newest-first input order is the stable tiebreaker.
+    const ranked = [...all].sort((a, b) => (avgOf.get(String(b._id)) ?? 0) - (avgOf.get(String(a._id)) ?? 0));
+    total = ranked.length;
+    const pageIds = ranked.slice((page - 1) * limit, page * limit).map((c) => c._id);
+    const docs = await Course.find({ _id: { $in: pageIds } }).populate("instructor", "name").populate("category", "name");
+    const byId = new Map(docs.map((c) => [String(c._id), c]));
+    courses = pageIds.map((id) => byId.get(String(id))).filter((c): c is HydratedDocument<ICourse> => !!c);
+  } else {
+    [total, courses] = await Promise.all([
+      Course.countDocuments(filter),
+      Course.find(filter)
+        .populate("instructor", "name")
+        .populate("category", "name")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+    ]);
+  }
   // One grouped query for the whole page (not one per card) feeds the rating badge.
   const ids = courses.map((c) => c._id);
   const ratings = await Review.aggregate([

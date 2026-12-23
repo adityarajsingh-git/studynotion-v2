@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { api, ApiCourse, ApiLesson, Progress } from "../lib/api";
@@ -23,6 +24,7 @@ export default function Player() {
   const [toggleErr, setToggleErr] = useState("");
   const [toggling, setToggling] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const navigate = useNavigate();
   useDocumentTitle(lesson?.title ?? course?.title ?? "Course");
 
   const isOwner = !!course && !!user && course.instructor?._id === user.id;
@@ -54,6 +56,28 @@ export default function Player() {
     return () => { stale = true; };
   }, [id, lessonId, attempt]);
 
+  // Remember where the learner stopped, per user and course (localStorage may be unavailable).
+  const lastKey = `sn2_last_${user?.id}_${id}`;
+  useEffect(() => {
+    if (lessonId && course?.lessons.some((l) => l._id === lessonId))
+      try { localStorage.setItem(lastKey, lessonId); } catch { /* ignore */ }
+  }, [lessonId, course, lastKey]);
+
+  // ←/→ move between lessons; ignored while typing or with modifier keys.
+  const lessonsNow = course?.lessons ?? [];
+  const at = lessonsNow.findIndex((l) => l._id === lessonId);
+  useEffect(() => {
+    if (at < 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || t?.closest("input,textarea,select,[contenteditable]")) return;
+      const dest = e.key === "ArrowLeft" ? lessonsNow[at - 1] : e.key === "ArrowRight" ? lessonsNow[at + 1] : undefined;
+      if (dest) navigate(`/courses/${id}/learn/${dest._id}`);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [at, lessonsNow, id, navigate]);
+
   const retry = () => setAttempt((n) => n + 1);
 
   if (courseErr)
@@ -80,7 +104,10 @@ export default function Player() {
     );
 
   if (!lessonId) {
-    const next = lessons.find((l) => !progress?.completedLessonIds.includes(l._id)) ?? lessons[0];
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(lastKey); } catch { /* ignore */ }
+    const next = lessons.find((l) => l._id === saved)
+      ?? lessons.find((l) => !progress?.completedLessonIds.includes(l._id)) ?? lessons[0];
     return <Navigate to={`/courses/${course._id}/learn/${next._id}`} replace />;
   }
 
@@ -137,6 +164,7 @@ export default function Player() {
           <>
             <h1 className="text-2xl font-bold text-cream">{lesson.title}</h1>
             <p className="mt-1 text-sm">Lesson {index + 1} of {lessons.length} · {formatDuration(lesson.durationMin)}</p>
+            <p className="mt-1 text-xs">Tip: use the ← and → keys to switch lessons.</p>
             {lesson.content
               ? <div className="mt-6 whitespace-pre-wrap leading-relaxed">{lesson.content}</div>
               : <p className="mt-6 text-sm">No written content for this lesson yet.</p>}

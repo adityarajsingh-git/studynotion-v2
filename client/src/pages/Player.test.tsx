@@ -29,6 +29,7 @@ function renderPlayer(route: string, user = aUser({ enrolledCourses: [] })) {
 
 describe("Player", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.spyOn(api, "course").mockResolvedValue({ course });
     vi.spyOn(api, "progress").mockResolvedValue(progress(["l1"]));
     vi.spyOn(api, "lesson").mockImplementation(async (_c, lid) => ({
@@ -103,5 +104,31 @@ describe("Player", () => {
     renderPlayer("/courses/c1/learn");
     expect(await screen.findByText("Course not found")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Back to course/ })).toHaveAttribute("href", "/courses/c1");
+  });
+
+  it("ArrowRight/ArrowLeft move between lessons, but not while typing", async () => {
+    const { router } = renderPlayer("/courses/c1/learn/l2");
+    await screen.findByRole("heading", { name: "Hooks" });
+    await userEvent.keyboard("{ArrowRight}");
+    expect(router.state.location.pathname).toBe("/courses/c1/learn/l3");
+    await userEvent.keyboard("{ArrowRight}"); // last lesson: stays
+    expect(router.state.location.pathname).toBe("/courses/c1/learn/l3");
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(router.state.location.pathname).toBe("/courses/c1/learn/l1");
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(router.state.location.pathname).toBe("/courses/c1/learn/l1");
+    input.remove();
+  });
+
+  it("/learn resumes at the last-viewed lesson", async () => {
+    const first = renderPlayer("/courses/c1/learn/l3");
+    await screen.findByRole("heading", { name: "Context" });
+    first.unmount();
+    const { router } = renderPlayer("/courses/c1/learn");
+    expect(await screen.findByRole("heading", { name: "Context" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/courses/c1/learn/l3");
   });
 });
