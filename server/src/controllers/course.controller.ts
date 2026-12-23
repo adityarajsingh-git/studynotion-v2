@@ -434,7 +434,10 @@ export async function enroll(req: Request, res: Response) {
   course.students.push(userId as never);
   await course.save();
 
-  await User.findByIdAndUpdate(userId, { $addToSet: { enrolledCourses: course._id } });
+  await User.findByIdAndUpdate(userId, {
+    $addToSet: { enrolledCourses: course._id },
+    $pull: { wishlist: course._id }, // enrolled courses leave the wishlist
+  });
 
   res.json({ success: true, message: "Enrolled — payment flow lands in Week 3 (see ROADMAP.md)" });
 }
@@ -532,4 +535,46 @@ export async function getMyProgress(req: Request, res: Response) {
     progress[String(c._id)] = { completed, total, percent: total ? Math.round((completed / total) * 100) : 0 };
   }
   res.json({ success: true, progress });
+}
+
+/**
+ * Saved courses, newest save first. Only published courses are returned: a
+ * course unpublished or deleted after being saved silently drops out instead
+ * of leaking a draft through the wishlist.
+ */
+export async function getWishlist(req: Request, res: Response) {
+  const user = await User.findById(req.user!.id);
+  const ids = (user?.wishlist ?? []).map(String);
+  const found = await Course.find({ _id: { $in: ids }, status: "published" })
+    .populate("instructor", "name")
+    .populate("category", "name");
+  const byId = new Map(found.map((c) => [String(c._id), c]));
+  const courses = ids.reverse().flatMap((id) => (byId.has(id) ? [serializeCourse(byId.get(id)!)] : []));
+  res.json({ success: true, courses });
+}
+
+/**
+ * Idempotent save. Drafts 404 like everywhere else (no id probing); you can't
+ * save your own course or one you're already enrolled in — a wishlist is for
+ * courses you still want.
+ */
+export async function saveToWishlist(req: Request, res: Response) {
+  const course = Types.ObjectId.isValid(req.params.id) ? await Course.findById(req.params.id) : null;
+  if (!course || course.status !== "published")
+    return res.status(404).json({ success: false, message: "Course not found" });
+  const userId = req.user!.id;
+  if (String(course.instructor) === userId)
+    return res.status(409).json({ success: false, message: "You can't save your own course" });
+  if (course.students.some((s) => String(s) === userId))
+    return res.status(409).json({ success: false, message: "You're already enrolled in this course" });
+  await User.findByIdAndUpdate(userId, { $addToSet: { wishlist: course._id } });
+  res.json({ success: true, saved: true });
+}
+
+/** Idempotent remove; works for any id, including courses that no longer exist. */
+export async function removeFromWishlist(req: Request, res: Response) {
+  if (!Types.ObjectId.isValid(req.params.id))
+    return res.status(404).json({ success: false, message: "Course not found" });
+  await User.findByIdAndUpdate(req.user!.id, { $pull: { wishlist: req.params.id } });
+  res.json({ success: true, saved: false });
 }

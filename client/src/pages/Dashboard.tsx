@@ -169,6 +169,64 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
   );
 }
 
+/** Student-only. Remove updates the list from the server's answer, not optimistically. */
+function SavedCourses() {
+  const [courses, setCourses] = useState<ApiCourse[] | null>(null);
+  const [error, setError] = useState("");
+  const [removeErr, setRemoveErr] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let stale = false;
+    api.wishlist()
+      .then((d) => { if (!stale) setCourses(d.courses); })
+      .catch((e: Error) => { if (!stale) setError(e.message); });
+    return () => { stale = true; };
+  }, [attempt]);
+
+  async function remove(id: string) {
+    setRemoveErr("");
+    try {
+      await api.unsaveCourse(id);
+      setCourses((cs) => cs && cs.filter((c) => c._id !== id));
+    } catch (e) { setRemoveErr((e as Error).message); }
+  }
+
+  return (
+    <>
+      <h2 className="mt-12 text-xl font-bold text-cream">
+        Saved for later{courses && courses.length > 0 && ` (${courses.length})`}
+      </h2>
+      {error ? (
+        <div className="mt-3">
+          <p role="alert" className="text-red-400">Couldn't load your saved courses: {error}</p>
+          <button onClick={() => { setError(""); setAttempt((n) => n + 1); }}
+            className="mt-3 rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink hover:bg-amber/90">Retry</button>
+        </div>
+      ) : courses === null ? (
+        <p className="mt-3">Loading saved courses…</p>
+      ) : courses.length === 0 ? (
+        <p className="mt-3">Nothing saved yet — use "Save for later" on a course page.</p>
+      ) : (
+        <>
+          {removeErr && <p role="alert" className="mt-3 text-sm text-red-400">{removeErr}</p>}
+          <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.map((c) => (
+              <li key={c._id} className="rounded-2xl border border-edge bg-panel p-5">
+                <div className="mb-3 h-2 rounded-full" style={{ background: c.thumbnailColor }} />
+                <Link to={`/courses/${c._id}`} className="font-semibold text-cream hover:text-amber hover:underline">{c.title}</Link>
+                <div className="mt-1 text-sm">{formatPrice(c.price)}</div>
+                <button onClick={() => remove(c._id)} aria-label={`Remove ${c.title} from saved`}
+                  className="mt-2 text-sm text-amber hover:underline">Remove</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
+
 export default function Dashboard() {
   useDocumentTitle("Dashboard");
   const user = useSelector((s: RootState) => s.auth.user)!;
@@ -181,7 +239,10 @@ export default function Dashboard() {
       {user.role === "instructor" ? (
         <InstructorCourses />
       ) : (
-        <EnrolledCourses enrolled={user.enrolledCourses} />
+        <>
+          <EnrolledCourses enrolled={user.enrolledCourses} />
+          <SavedCourses />
+        </>
       )}
     </main>
   );

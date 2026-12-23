@@ -3,6 +3,7 @@ import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
   addLesson, updateLesson, deleteLesson, reorderLessons, enroll,
   getProgress, setLessonCompletion, getMyProgress, getLesson,
+  getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
 import { listReviews, upsertReview, deleteReview } from "../controllers/review.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
@@ -15,6 +16,7 @@ r.get("/", asyncHandler(listCourses));
 r.get("/mine", requireAuth, requireRole("instructor"), asyncHandler(getMyCourses));
 // Two path segments, so "/:id" can't swallow it, but keep it with the other fixed paths.
 r.get("/progress/mine", requireAuth, asyncHandler(getMyProgress));
+r.get("/wishlist/mine", requireAuth, asyncHandler(getWishlist));
 r.get("/:id", optionalAuth, asyncHandler(getCourse));
 r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
 // Role gate first (any instructor), then the controller's ownership check
@@ -39,6 +41,10 @@ r.get("/:id/lessons/:lessonId", requireAuth, asyncHandler(getLesson));
 r.get("/:id/progress", requireAuth, asyncHandler(getProgress));
 r.put("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(true)));
 r.delete("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(false)));
+
+// ——— Wishlist (any signed-in user; rules live in the controller) ———
+r.put("/:id/wishlist", requireAuth, asyncHandler(saveToWishlist));
+r.delete("/:id/wishlist", requireAuth, asyncHandler(removeFromWishlist));
 
 // ——— Reviews (public read; write needs enrollment, checked in the controller) ———
 r.get("/:id/reviews", optionalAuth, asyncHandler(listReviews));

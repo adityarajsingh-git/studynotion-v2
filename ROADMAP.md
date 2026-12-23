@@ -55,8 +55,9 @@ Account and profile
 - [ ] Forgot-password email flow (owner — needs an email provider)
 
 Learner experience
-- [ ] Player sidebar lists all lessons with done ticks and the current one highlighted, collapsing under the video on narrow screens
-- [ ] Learner can save courses to a wishlist from cards and the course page; dashboard shows a "Saved" tab
+- [x] Player sidebar lists all lessons with done ticks and the current one highlighted, stacking on narrow screens (already shipped with the player)
+- [x] Learner can save courses to a wishlist from the course page; dashboard shows a "Saved for later" section (`PUT/DELETE /courses/:id/wishlist`, `GET /courses/wishlist/mine`; enrolling removes the course)
+- [ ] Save/unsave heart directly on catalog cards
 - [ ] Printable certificate page for a 100%-complete course (name, course, date)
 - [ ] Catalog can filter by price (free / paid / max price), kept in the URL
 

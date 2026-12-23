@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dashboard from "./Dashboard";
 import { api } from "../lib/api";
@@ -26,6 +26,8 @@ function renderAs(user: ReturnType<typeof aUser>) {
 }
 
 describe("Dashboard", () => {
+  beforeEach(() => { vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] }); });
+
   it("greets the user by first name", () => {
     renderAs(aUser());
     expect(screen.getByRole("heading", { name: /Hi, Ada/ })).toBeInTheDocument();
@@ -226,5 +228,52 @@ describe("Dashboard — instructor view", () => {
     renderAs(withCourses);
 
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Dashboard — saved courses", () => {
+  const saved = [aCourse({ _id: "s1", title: "Rust Basics", price: 0 }), aCourse({ _id: "s2", title: "Go Concurrency" })];
+
+  it("lists saved courses and removes one", async () => {
+    vi.spyOn(api, "wishlist").mockResolvedValue({ courses: saved });
+    const unsave = vi.spyOn(api, "unsaveCourse").mockResolvedValue({ saved: false });
+    renderAs(aUser());
+    expect(await screen.findByRole("link", { name: "Rust Basics" })).toHaveAttribute("href", "/courses/s1");
+    expect(screen.getByRole("heading", { name: "Saved for later (2)" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Rust Basics from saved" }));
+    expect(unsave).toHaveBeenCalledWith("s1");
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Rust Basics" })).not.toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "Go Concurrency" })).toBeInTheDocument();
+  });
+
+  it("shows an empty state", async () => {
+    vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] });
+    renderAs(aUser());
+    expect(await screen.findByText(/Nothing saved yet/)).toBeInTheDocument();
+  });
+
+  it("shows an error with Retry, then the courses", async () => {
+    const w = vi.spyOn(api, "wishlist").mockRejectedValueOnce(new Error("boom")).mockResolvedValue({ courses: saved });
+    renderAs(aUser());
+    expect(await screen.findByRole("alert")).toHaveTextContent("boom");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("link", { name: "Go Concurrency" })).toBeInTheDocument();
+    expect(w).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the course and shows the error when remove fails", async () => {
+    vi.spyOn(api, "wishlist").mockResolvedValue({ courses: saved });
+    vi.spyOn(api, "unsaveCourse").mockRejectedValue(new Error("nope"));
+    renderAs(aUser());
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Rust Basics from saved" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("nope");
+    expect(screen.getByRole("link", { name: "Rust Basics" })).toBeInTheDocument();
+  });
+
+  it("is not shown to instructors", () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: [] });
+    const w = vi.spyOn(api, "wishlist");
+    renderAs(instructor);
+    expect(w).not.toHaveBeenCalled();
   });
 });

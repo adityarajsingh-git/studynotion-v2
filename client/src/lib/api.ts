@@ -115,6 +115,9 @@ export const api = {
     request<{ progress: Record<string, Pick<Progress, "completed" | "total" | "percent">> }>("/courses/progress/mine"),
   setLessonDone: (courseId: string, lessonId: string, done: boolean) =>
     request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
+  wishlist: () => request<{ courses: ApiCourse[] }>("/courses/wishlist/mine"),
+  saveCourse: (id: string) => request<{ saved: boolean }>(`/courses/${id}/wishlist`, { method: "PUT" }),
+  unsaveCourse: (id: string) => request<{ saved: boolean }>(`/courses/${id}/wishlist`, { method: "DELETE" }),
   reviews: (id: string, page = 1) => request<ReviewList>(`/courses/${id}/reviews${page > 1 ? `?page=${page}` : ""}`),
   saveReview: (id: string, body: { rating: number; comment: string }) =>
     request<ReviewSummary & { review: ApiReview }>(`/courses/${id}/reviews`, { method: "PUT", body: JSON.stringify(body) }),

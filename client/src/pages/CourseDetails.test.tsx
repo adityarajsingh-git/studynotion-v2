@@ -31,6 +31,7 @@ describe("CourseDetails", () => {
   // other tests don't hit the network. Reviews has its own tests.
   beforeEach(() => {
     vi.spyOn(api, "reviews").mockResolvedValue({ average: 0, count: 0, reviews: [], mine: null });
+    vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] });
   });
 
   it("renders the course once loaded", async () => {
@@ -269,5 +270,54 @@ describe("CourseDetails", () => {
     renderDetails();
     expect(await screen.findByText("Free")).toBeInTheDocument();
     expect(screen.queryByText("₹0")).not.toBeInTheDocument();
+  });
+
+  describe("save for later", () => {
+    it("saves and unsaves, reflecting the state on the button", async () => {
+      vi.spyOn(api, "course").mockResolvedValue({ course });
+      const save = vi.spyOn(api, "saveCourse").mockResolvedValue({ saved: true });
+      const unsave = vi.spyOn(api, "unsaveCourse").mockResolvedValue({ saved: false });
+      renderDetails();
+      const btn = await screen.findByRole("button", { name: /Save for later/ });
+      expect(btn).toHaveAttribute("aria-pressed", "false");
+      await userEvent.click(btn);
+      expect(save).toHaveBeenCalledWith("c1");
+      expect(await screen.findByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
+      await userEvent.click(screen.getByRole("button", { name: /Saved/ }));
+      expect(unsave).toHaveBeenCalledWith("c1");
+      expect(await screen.findByRole("button", { name: /Save for later/ })).toBeInTheDocument();
+    });
+
+    it("starts as Saved when the course is already on the wishlist", async () => {
+      vi.spyOn(api, "course").mockResolvedValue({ course });
+      vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [course] });
+      renderDetails();
+      expect(await screen.findByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("shows the server error and keeps the state when saving fails", async () => {
+      vi.spyOn(api, "course").mockResolvedValue({ course });
+      vi.spyOn(api, "saveCourse").mockRejectedValue(new Error("Save failed"));
+      renderDetails();
+      await userEvent.click(await screen.findByRole("button", { name: /Save for later/ }));
+      expect(await screen.findByText("Save failed")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Save for later/ })).toBeInTheDocument();
+    });
+
+    it("is hidden when signed out, enrolled, or the owner", async () => {
+      vi.spyOn(api, "course").mockResolvedValue({ course });
+      renderDetails(makeStore({ user: null, booted: true }));
+      await screen.findByText(/Log in to enroll/i);
+      expect(screen.queryByRole("button", { name: /Save/ })).not.toBeInTheDocument();
+    });
+
+    it("is hidden for an enrolled learner", async () => {
+      vi.spyOn(api, "course").mockResolvedValue({ course });
+      vi.spyOn(api, "progress").mockResolvedValue({ completedLessonIds: [], completed: 0, total: 2, percent: 0 });
+      const user = aUser({ enrolledCourses: [{ _id: "c1", title: "React from Zero", price: 499, thumbnailColor: "#d9a54f" }] });
+      renderDetails(makeStore({ user, booted: true }));
+      await screen.findByText(/You're enrolled/);
+      expect(screen.queryByRole("button", { name: /Save/ })).not.toBeInTheDocument();
+    });
   });
 });

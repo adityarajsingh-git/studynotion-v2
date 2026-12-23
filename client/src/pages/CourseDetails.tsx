@@ -19,6 +19,9 @@ export default function CourseDetails() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [toggling, setToggling] = useState(false);
   const [progressErr, setProgressErr] = useState("");
+  // null = unknown (loading or failed) — the Save button stays hidden until it is known.
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
   useDocumentTitle(course?.title ?? "Course");
   const enrolled = !!user?.enrolledCourses.some((c) => c._id === id);
 
@@ -44,6 +47,19 @@ export default function CourseDetails() {
     api.progress(id).then((p) => { if (!stale) setProgress(p); }).catch(() => {});
     return () => { stale = true; };
   }, [id, enrolled]);
+
+  // Saved state comes from the wishlist list; only learners who could save this course ask.
+  const courseId = course?._id;
+  const ownerId = course?.instructor?._id;
+  useEffect(() => {
+    setSaved(null);
+    if (!courseId || !user || enrolled || ownerId === user.id) return;
+    let stale = false;
+    api.wishlist()
+      .then((d) => { if (!stale) setSaved(d.courses.some((c) => c._id === courseId)); })
+      .catch(() => {});
+    return () => { stale = true; };
+  }, [courseId, ownerId, user?.id, enrolled]);
 
   if (!course) {
     if (!msg) return <main className="mx-auto max-w-4xl px-5 py-16">Loading…</main>;
@@ -75,6 +91,19 @@ export default function CourseDetails() {
       setMsg((e as Error).message);
     } finally {
       setEnrolling(false);
+    }
+  }
+
+  async function onSave() {
+    setSaving(true);
+    try {
+      const r = await (saved ? api.unsaveCourse(course!._id) : api.saveCourse(course!._id));
+      setSaved(r.saved);
+      setMsg("");
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -131,10 +160,18 @@ export default function CourseDetails() {
               </Link>
             </>
           : user
-          ? <button onClick={onEnroll} disabled={enrolling}
-              className="rounded-xl bg-amber px-6 py-2.5 font-semibold text-ink hover:bg-amber-dark disabled:opacity-60">
-              {enrolling ? "Enrolling…" : "Enroll"}
-            </button>
+          ? <>
+              <button onClick={onEnroll} disabled={enrolling}
+                className="rounded-xl bg-amber px-6 py-2.5 font-semibold text-ink hover:bg-amber-dark disabled:opacity-60">
+                {enrolling ? "Enrolling…" : "Enroll"}
+              </button>
+              {saved !== null && (
+                <button onClick={onSave} disabled={saving} aria-pressed={saved}
+                  className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber disabled:opacity-60">
+                  {saved ? "♥ Saved" : "♡ Save for later"}
+                </button>
+              )}
+            </>
           : <span className="text-sm">Log in to enroll.</span>}
       </div>
       {msg && <p className="mt-4 text-sm text-amber">{msg}</p>}

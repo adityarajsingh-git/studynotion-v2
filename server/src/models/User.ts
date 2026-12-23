@@ -9,6 +9,7 @@ export interface IUser extends Document {
   role: UserRole;
   enrolledCourses: Types.ObjectId[];
   completedLessons: Types.ObjectId[]; // ids of embedded lesson subdocs
+  wishlist: Types.ObjectId[]; // saved course ids
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,6 +22,7 @@ const userSchema = new Schema<IUser>(
     role: { type: String, enum: ["student", "instructor"], default: "student" },
     enrolledCourses: [{ type: Schema.Types.ObjectId, ref: "Course" }],
     completedLessons: [{ type: Schema.Types.ObjectId }],
+    wishlist: [{ type: Schema.Types.ObjectId, ref: "Course" }],
   },
   { timestamps: true }
 );
