@@ -37,12 +37,17 @@ function InstructorCourses() {
     <>
       <div className="mt-10 flex items-center justify-between">
         <h2 className="text-xl font-bold text-cream">Your courses</h2>
-        <Link
-          to="/instructor/courses/new"
-          className="rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink hover:bg-amber/90"
-        >
-          New course
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link to="/instructor/categories" className="text-sm text-amber hover:underline">
+            Manage categories
+          </Link>
+          <Link
+            to="/instructor/courses/new"
+            className="rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink hover:bg-amber/90"
+          >
+            New course
+          </Link>
+        </div>
       </div>
 
       {error ? (

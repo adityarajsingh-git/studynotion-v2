@@ -101,6 +101,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+/** An instructor-owned category; `courseCount` is only present on the /mine list. */
+export interface MyCategory { _id: string; name: string; description: string; courseCount?: number }
+
 export const api = {
   signup: (body: { name: string; email: string; password: string; role: string }) =>
     request<{ token: string; user: ApiUser }>("/auth/signup", { method: "POST", body: JSON.stringify(body) }),
@@ -117,6 +120,12 @@ export const api = {
     request<{ courses: ApiCourse[]; page?: number; total?: number; hasMore?: boolean }>(`/courses${q}`),
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
   categories: () => request<{ categories: { _id: string; name: string }[] }>("/categories"),
+  myCategories: () => request<{ categories: MyCategory[] }>("/categories/mine"),
+  createCategory: (body: { name: string; description?: string }) =>
+    request<{ category: MyCategory }>("/categories", { method: "POST", body: JSON.stringify(body) }),
+  updateCategory: (id: string, body: { name?: string; description?: string }) =>
+    request<{ category: MyCategory }>(`/categories/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteCategory: (id: string) => request<{ message: string }>(`/categories/${id}`, { method: "DELETE" }),
   enroll: (id: string) => request<{ message: string }>(`/courses/${id}/enroll`, { method: "POST" }),
   lesson: (courseId: string, lessonId: string) =>
     request<{ lesson: ApiLesson }>(`/courses/${courseId}/lessons/${lessonId}`),

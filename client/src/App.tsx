@@ -17,6 +17,7 @@ import Dashboard from "./pages/Dashboard";
 import Certificate from "./pages/Certificate";
 import Account from "./pages/Account";
 import Analytics from "./pages/Analytics";
+import Categories from "./pages/Categories";
 import CourseForm from "./pages/CourseForm";
 import NotFound from "./pages/NotFound";
 
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/instructor/courses/new" element={<ProtectedRoute role="instructor"><CourseForm /></ProtectedRoute>} />
           <Route path="/instructor/courses/:id/edit" element={<ProtectedRoute role="instructor"><CourseForm /></ProtectedRoute>} />
           <Route path="/instructor/courses/:id/analytics" element={<ProtectedRoute role="instructor"><Analytics /></ProtectedRoute>} />
+          <Route path="/instructor/categories" element={<ProtectedRoute role="instructor"><Categories /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

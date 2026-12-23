@@ -66,7 +66,7 @@ Instructor tools
 - [x] Instructor analytics page per course (`GET /courses/:id/analytics`, `/instructor/courses/:id/analytics`): enrolments, completion rate per lesson, rating distribution; linked from dashboard cards
 - [ ] Analytics time series (enrolments over time) — needs an enrolment timestamp on the model
 - [x] Instructor can reply once to a review; reply shows under the review (`PUT/DELETE /courses/:id/reviews/:reviewId/reply`, owner-only, Reply / Edit / Remove on the course page)
-- [ ] Instructor can manage their own categories (create/rename) from the builder
+- [x] Instructor can manage their own categories: `/instructor/categories` page to add, rename and delete (`GET /categories/mine`, `PATCH/DELETE /categories/:id`); only the creator can change one, delete is blocked (409) while courses use it; seeded categories stay read-only
 
 Performance and reliability
 - [ ] Route-level code splitting (lazy pages with a Loading fallback) to shrink the initial bundle

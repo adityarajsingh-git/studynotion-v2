@@ -30,6 +30,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - ▶️ Course player — enrolled learners (and the owner, as a preview) read lessons one by one with previous/next navigation and a done toggle
 - ♡ Wishlist — save courses for later from the course page; the dashboard lists them with a Remove button
 - ⚙️ Account settings — edit your name and change your password (current password required)
+- 🏷️ Category management — instructors add, rename and delete the categories they created (delete blocked while courses use one)
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
 - 💬 Review replies — the course owner can answer each review once; the reply shows publicly under it
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
