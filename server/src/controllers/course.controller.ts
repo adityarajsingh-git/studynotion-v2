@@ -65,9 +65,19 @@ export async function listCourses(req: Request, res: Response) {
       .skip((page - 1) * limit)
       .limit(limit),
   ]);
+  // One grouped query for the whole page (not one per card) feeds the rating badge.
+  const ids = courses.map((c) => c._id);
+  const ratings = await Review.aggregate([
+    { $match: { course: { $in: ids } } },
+    { $group: { _id: "$course", avg: { $avg: "$rating" }, count: { $sum: 1 } } },
+  ]);
+  const byCourse = new Map(ratings.map((r) => [String(r._id), r]));
   res.json({
     success: true,
-    courses: courses.map(serializeCourse),
+    courses: courses.map((c) => {
+      const r = byCourse.get(String(c._id));
+      return { ...serializeCourse(c), rating: { average: r ? Math.round(r.avg * 10) / 10 : 0, count: r?.count ?? 0 } };
+    }),
     page, limit, total,
     hasMore: page * limit < total,
   });

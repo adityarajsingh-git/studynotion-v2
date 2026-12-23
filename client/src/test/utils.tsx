@@ -24,13 +24,13 @@ export function renderWithProviders(
   ui: ReactElement,
   { store = makeStore(), route = "/" }: { store?: TestStore; route?: string } = {}
 ) {
+  const router = createMemoryRouter([{ path: "*", element: ui }], { initialEntries: [route] });
   return {
     store,
+    router,
     ...render(
       <Provider store={store}>
-        <RouterProvider
-          router={createMemoryRouter([{ path: "*", element: ui }], { initialEntries: [route] })}
-        />
+        <RouterProvider router={router} />
       </Provider>
     ),
   };

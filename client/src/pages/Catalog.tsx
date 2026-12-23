@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { api, ApiCourse } from "../lib/api";
 import CourseCard from "../components/CourseCard";
+
+const PAGE_SIZE = 12; // matches the server default
 
 export default function Catalog() {
   useDocumentTitle("Catalog");
   const [courses, setCourses] = useState<ApiCourse[]>([]);
   const [cats, setCats] = useState<{ _id: string; name: string }[]>([]);
-  const [cat, setCat] = useState("");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+  // Filters and the number of loaded pages live in the URL, so reload and Back restore the view.
+  const [sp, setSp] = useSearchParams();
+  const [cat, setCat] = useState(sp.get("category") ?? "");
+  const [search, setSearch] = useState(sp.get("search") ?? "");
+  const [query, setQuery] = useState((sp.get("search") ?? "").trim());
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const [err, setErr] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -20,12 +25,16 @@ export default function Catalog() {
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
   // Bumped whenever page 1 is refetched, so a slow "Load more" for old filters is dropped.
   const generation = useRef(0);
+  // Pages to restore on the first load (from ?page=N), fetched as one bigger page 1.
+  // Capped at 4 x PAGE_SIZE so it stays under the server's limit cap of 50.
+  const restore = useRef(Math.min(Math.max(parseInt(sp.get("page") ?? "1", 10) || 1, 1), 4));
 
   const params = (p: number) => {
     const q = new URLSearchParams();
     if (cat) q.set("category", cat);
     if (query) q.set("search", query);
     if (p > 1) q.set("page", String(p));
+    if (p === 1 && restore.current > 1) q.set("limit", String(restore.current * PAGE_SIZE));
     return q.toString() ? `?${q}` : "";
   };
 
@@ -46,11 +55,21 @@ export default function Catalog() {
     api.courses(params(1))
       .then((d) => {
         if (stale) return;
-        setCourses(d.courses); setPage(1); setTotal(d.total); setHasMore(!!d.hasMore); setState("ok");
+        setCourses(d.courses); setPage(restore.current); restore.current = 1; setTotal(d.total); setHasMore(!!d.hasMore); setState("ok");
       })
       .catch((e) => { if (!stale) { setErr(e.message); setState("error"); } });
     return () => { stale = true; };
   }, [cat, query, attempt]);
+
+  // Mirror the settled view into the URL (replace: no history entry per keystroke or page).
+  useEffect(() => {
+    if (state !== "ok") return;
+    const q = new URLSearchParams();
+    if (cat) q.set("category", cat);
+    if (query) q.set("search", query);
+    if (page > 1) q.set("page", String(page));
+    if (q.toString() !== sp.toString()) setSp(q, { replace: true });
+  }, [state, cat, query, page]);
 
   const loadMore = () => {
     const gen = generation.current;

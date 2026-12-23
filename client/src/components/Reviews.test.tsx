@@ -67,4 +67,21 @@ describe("Reviews", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Enroll in this course to review it");
     expect(get).toHaveBeenCalledTimes(2);
   });
+
+  it("appends the next page on Show more and keeps the list when it fails", async () => {
+    const get = vi.spyOn(api, "reviews")
+      .mockResolvedValueOnce(list({ average: 4, count: 2, hasMore: true, page: 1, reviews: [rev({ _id: "r1", comment: "First one" })] }))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(list({ average: 4, count: 2, hasMore: false, page: 2, reviews: [rev({ _id: "r2", comment: "Second one" })] }));
+    render(<Reviews courseId="c1" canReview={false} signedIn />);
+    await userEvent.click(await screen.findByRole("button", { name: "Show more reviews" }));
+    expect(await screen.findByText("Couldn't load more reviews.")).toBeInTheDocument();
+    expect(screen.getByText("First one")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Second one")).toBeInTheDocument();
+    expect(get).toHaveBeenLastCalledWith("c1", 2);
+    expect(screen.getByText("First one")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /show more|try again/i })).not.toBeInTheDocument();
+  });
 });

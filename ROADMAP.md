@@ -39,11 +39,12 @@ secret, a paid service or an owner decision.
 - [x] Signup shows the password rule ("at least 6 characters") as visible help text, not only the placeholder
 - [x] Server rejects an instructor enrolling in their own course (409) so the rule holds beyond the UI
 - [x] Catalog pagination (server `page`/`limit` + "Load more")
-- [ ] Catalog page number survives a reload / back navigation (filters + loaded pages in the URL query)
+- [x] Catalog page number survives a reload / back navigation (filters + loaded pages in the URL query)
 - [ ] Logout confirms nothing but clears course-form drafts / in-flight state (audit for stale user data after logout)
 
-- [ ] Catalog cards show the average rating (batch summary on the list endpoint)
-- [ ] Review list pagination / "Show more" beyond the 50 most recent
+- [x] Catalog cards show the average rating (batch summary on the list endpoint)
+- [x] Review list pagination / "Show more" (server `page`/`limit`, default 10)
+- [ ] Catalog can sort by rating or newest (`sort` query param, kept in the URL)
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)

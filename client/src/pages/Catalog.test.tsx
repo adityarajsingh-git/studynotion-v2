@@ -210,4 +210,36 @@ describe("Catalog", () => {
       expect(spy).toHaveBeenLastCalledWith("?category=cat1");
     });
   });
+
+  describe("URL state", () => {
+    it("restores filters and loaded pages from the query string in one request", async () => {
+      vi.spyOn(api, "categories").mockResolvedValue({ categories: CATEGORIES });
+      const spy = vi.spyOn(api, "courses").mockResolvedValue({
+        courses: [aCourse({ title: "Restored" })], page: 1, total: 40, hasMore: true,
+      });
+
+      renderWithProviders(<Catalog />, { route: "/courses?category=cat1&search=react&page=3" });
+
+      expect(await screen.findByText("Restored")).toBeInTheDocument();
+      expect(spy).toHaveBeenCalledWith("?category=cat1&search=react&limit=36");
+      expect(screen.getByLabelText("Search courses")).toHaveValue("react");
+      expect(screen.getByLabelText("Category")).toHaveValue("cat1");
+      // The next "Load more" continues after the restored pages.
+      spy.mockResolvedValueOnce({ courses: [aCourse({ _id: "c9", title: "Next" })], page: 4, total: 40, hasMore: false });
+      await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+      expect(spy).toHaveBeenLastCalledWith("?category=cat1&search=react&page=4");
+    });
+
+    it("ignores a junk page param and writes filters back to the URL", async () => {
+      vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+      const spy = vi.spyOn(api, "courses").mockResolvedValue({ courses: [aCourse()] });
+
+      const { router } = renderWithProviders(<Catalog />, { route: "/courses?page=abc" });
+      await screen.findByText("React from Zero");
+      expect(spy).toHaveBeenCalledWith("");
+
+      await userEvent.type(screen.getByLabelText("Search courses"), "go");
+      await waitFor(() => expect(router.state.location.search).toBe("?search=go"));
+    });
+  });
 });

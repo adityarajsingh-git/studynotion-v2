@@ -27,6 +27,25 @@ describe("course reviews", () => {
     expect(res.body).toMatchObject({ average: 0, count: 0, reviews: [], mine: null });
   });
 
+  it("paginates reviews and still returns the caller's own review from a later page", async () => {
+    const { course } = await seed();
+    const first = await enrolled(course._id);
+    await request(app).put(url(course._id)).set(auth(first.token)).send({ rating: 1, comment: "oldest" });
+    for (let i = 0; i < 2; i++) {
+      const s = await enrolled(course._id);
+      await request(app).put(url(course._id)).set(auth(s.token)).send({ rating: 5 });
+    }
+    let res = await request(app).get(`${url(course._id)}?limit=2`).set(auth(first.token));
+    expect(res.body).toMatchObject({ count: 3, page: 1, limit: 2, hasMore: true });
+    expect(res.body.reviews).toHaveLength(2);
+    expect(res.body.mine).toMatchObject({ comment: "oldest" }); // oldest => on page 2
+    res = await request(app).get(`${url(course._id)}?limit=2&page=2`);
+    expect(res.body.reviews).toHaveLength(1);
+    expect(res.body.hasMore).toBe(false);
+    for (const q of ["page=0", "limit=abc", "page=-1"])
+      expect((await request(app).get(`${url(course._id)}?${q}`)).status).toBe(400);
+  });
+
   it("enrolled learner posts, updates (no duplicate) and the average follows", async () => {
     const { course } = await seed();
     const a = await enrolled(course._id);

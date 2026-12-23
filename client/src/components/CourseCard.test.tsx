@@ -12,6 +12,14 @@ describe("CourseCard", () => {
     expect(screen.getByText("Web Development")).toBeInTheDocument();
   });
 
+  it("shows the average rating only when the course has reviews", () => {
+    const { unmount } = renderWithProviders(<CourseCard course={aCourse({ rating: { average: 4.5, count: 2 } })} />);
+    expect(screen.getByLabelText("Rated 4.5 out of 5 from 2 reviews")).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<CourseCard course={aCourse({ rating: { average: 0, count: 0 } })} />);
+    expect(screen.queryByLabelText(/^Rated/)).not.toBeInTheDocument();
+  });
+
   it("links to the course detail page", () => {
     renderWithProviders(<CourseCard course={aCourse({ _id: "abc123" })} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/courses/abc123");

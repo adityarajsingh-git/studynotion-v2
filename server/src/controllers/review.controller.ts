@@ -19,6 +19,14 @@ async function summary(courseId: Types.ObjectId) {
   return { average: agg ? Math.round(agg.avg * 10) / 10 : 0, count: agg?.count ?? 0 };
 }
 
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
+/** Positive-integer query param: undefined when absent, NaN when malformed (same rule as listCourses). */
+function positiveInt(v: unknown): number | undefined {
+  if (v === undefined || v === "") return undefined;
+  return /^[1-9]\d{0,8}$/.test(String(v)) ? Number(v) : NaN;
+}
+
 const serialize = (r: any) => ({
   _id: r._id, rating: r.rating, comment: r.comment, createdAt: r.createdAt, updatedAt: r.updatedAt,
   user: { _id: r.user._id, name: r.user.name },
@@ -27,13 +35,23 @@ const serialize = (r: any) => ({
 export async function listReviews(req: Request, res: Response) {
   const course = await publishedCourse(req.params.id);
   if (!course) return notFound(res);
-  const reviews = await Review.find({ course: course._id }).sort({ updatedAt: -1 }).limit(50).populate("user", "name");
-  const mine = req.user && reviews.find((r) => String((r.user as any)._id) === req.user!.id);
+  const page = positiveInt(req.query.page) ?? 1;
+  const limit = Math.min(positiveInt(req.query.limit) ?? DEFAULT_LIMIT, MAX_LIMIT);
+  if (Number.isNaN(page) || Number.isNaN(limit))
+    return res.status(400).json({ success: false, message: "Invalid page or limit" });
+  const sum = await summary(course._id);
+  const reviews = await Review.find({ course: course._id })
+    .sort({ updatedAt: -1, _id: -1 })
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .populate("user", "name");
+  // Looked up on its own so the caller's review is found even when it sits on a later page.
+  const mine = req.user ? await Review.findOne({ course: course._id, user: req.user.id }).populate("user", "name") : null;
   res.json({
     success: true,
-    ...(await summary(course._id)),
+    ...sum,
     reviews: reviews.map(serialize),
-    // Lets the client prefill the form without scanning the (capped) list.
+    page, limit, hasMore: page * limit < sum.count,
     mine: mine ? serialize(mine) : null,
   });
 }

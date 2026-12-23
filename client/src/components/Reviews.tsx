@@ -7,6 +7,9 @@ export default function Reviews({ courseId, canReview, signedIn }: { courseId: s
   const [data, setData] = useState<ReviewList | null>(null);
   const [loadErr, setLoadErr] = useState("");
   const [attempt, setAttempt] = useState(0);
+  // "Show more": later pages are appended to data.reviews; a failure keeps what's already shown.
+  const [morePage, setMorePage] = useState(1);
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
@@ -18,6 +21,8 @@ export default function Reviews({ courseId, canReview, signedIn }: { courseId: s
     let stale = false;
     setData(null);
     setLoadErr("");
+    setMorePage(1);
+    setMore("idle");
     api.reviews(courseId)
       .then((d) => {
         if (stale) return;
@@ -31,6 +36,22 @@ export default function Reviews({ courseId, canReview, signedIn }: { courseId: s
 
   // Re-fetch after a write so the list, average and `mine` all agree with the server.
   const reload = () => setAttempt((n) => n + 1);
+
+  async function showMore() {
+    setMore("loading");
+    try {
+      const d = await api.reviews(courseId, morePage + 1);
+      // De-dupe by id: a review posted meanwhile shifts later pages by one.
+      setData((prev) => prev && {
+        ...prev, hasMore: d.hasMore, average: d.average, count: d.count,
+        reviews: [...prev.reviews, ...d.reviews.filter((r) => !prev.reviews.some((p) => p._id === r._id))],
+      });
+      setMorePage(morePage + 1);
+      setMore("idle");
+    } catch {
+      setMore("error");
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -127,6 +148,13 @@ export default function Reviews({ courseId, canReview, signedIn }: { courseId: s
               </li>
             ))}
           </ul>
+          {more === "error" && <p role="alert" className="mt-3 text-sm text-amber">Couldn't load more reviews.</p>}
+          {data.hasMore && (
+            <button onClick={showMore} disabled={more === "loading"}
+              className="mt-4 rounded-xl border border-edge px-5 py-2 text-sm font-semibold text-cream hover:border-amber disabled:opacity-60">
+              {more === "loading" ? "Loading…" : more === "error" ? "Try again" : "Show more reviews"}
+            </button>
+          )}
         </>
       )}
     </section>

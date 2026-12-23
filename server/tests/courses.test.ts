@@ -30,6 +30,20 @@ describe("GET /api/v2/courses", () => {
     expect(res.body.courses[0].category.name).toEqual(expect.any(String));
   });
 
+  it("includes a rating summary per course (0/0 when unreviewed)", async () => {
+    const { react, mongo } = await seedCatalog();
+    const u1 = await makeUser(app);
+    const u2 = await makeUser(app);
+    for (const [u, rating] of [[u1, 5], [u2, 4]] as const) {
+      await request(app).post(`/api/v2/courses/${react._id}/enroll`).set(auth(u.token));
+      await request(app).put(`/api/v2/courses/${react._id}/reviews`).set(auth(u.token)).send({ rating });
+    }
+    const res = await request(app).get("/api/v2/courses");
+    const by = (id: unknown) => res.body.courses.find((c: any) => c._id === String(id)).rating;
+    expect(by(react._id)).toEqual({ average: 4.5, count: 2 });
+    expect(by(mongo._id)).toEqual({ average: 0, count: 0 });
+  });
+
   it("filters by category", async () => {
     const { web } = await seedCatalog();
     const res = await request(app).get(`/api/v2/courses?category=${web._id}`);

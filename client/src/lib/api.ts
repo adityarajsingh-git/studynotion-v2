@@ -23,6 +23,8 @@ export interface ApiCourse {
   lessons: ApiLesson[];
   /** Enrolled-user count. The server never sends the raw student ObjectIds. */
   studentCount: number;
+  /** Present on the catalog list only; count 0 means "no reviews yet". */
+  rating?: { average: number; count: number };
   /** The server has sent this since the draft/publish flow landed — the
    * instructor dashboard needs it for the draft/published badge. */
   status: "draft" | "published";
@@ -36,7 +38,7 @@ export interface ApiReview {
 }
 /** Rating summary comes with every reviews response; `mine` is the caller's own review. */
 export interface ReviewSummary { average: number; count: number }
-export interface ReviewList extends ReviewSummary { reviews: ApiReview[]; mine: ApiReview | null }
+export interface ReviewList extends ReviewSummary { reviews: ApiReview[]; mine: ApiReview | null; page?: number; hasMore?: boolean }
 
 /** Body for POST /courses — the server's required create fields. */
 export interface CoursePayload {
@@ -102,7 +104,7 @@ export const api = {
     request<{ progress: Record<string, Pick<Progress, "completed" | "total" | "percent">> }>("/courses/progress/mine"),
   setLessonDone: (courseId: string, lessonId: string, done: boolean) =>
     request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
-  reviews: (id: string) => request<ReviewList>(`/courses/${id}/reviews`),
+  reviews: (id: string, page = 1) => request<ReviewList>(`/courses/${id}/reviews${page > 1 ? `?page=${page}` : ""}`),
   saveReview: (id: string, body: { rating: number; comment: string }) =>
     request<ReviewSummary & { review: ApiReview }>(`/courses/${id}/reviews`, { method: "PUT", body: JSON.stringify(body) }),
   deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
