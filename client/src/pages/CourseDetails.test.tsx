@@ -170,6 +170,16 @@ describe("CourseDetails", () => {
     expect(screen.queryByRole("button", { name: /Enroll/i })).not.toBeInTheDocument();
   });
 
+  it("offers Start learning to enrolled learners and Continue once progress exists", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockResolvedValue({ completedLessonIds: [], completed: 0, total: 2, percent: 0 });
+    renderDetails(makeStore({
+      user: aUser({ enrolledCourses: [{ _id: "c1", title: "React from Zero", price: 499, thumbnailColor: "#d9a54f" }] }),
+      booted: true,
+    }));
+    expect(await screen.findByRole("link", { name: "Start learning" })).toHaveAttribute("href", "/courses/c1/learn");
+  });
+
   const enrolledStore = () => makeStore({
     user: aUser({ enrolledCourses: [{ _id: "c1", title: "React from Zero", price: 499, thumbnailColor: "#d9a54f" }] }),
     booted: true,

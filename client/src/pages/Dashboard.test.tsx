@@ -80,7 +80,7 @@ describe("Dashboard", () => {
     renderAs(withCourses);
 
     expect(screen.getByRole("heading", { name: "Your courses (2)" })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Continue React from Zero" })).toHaveAttribute("href", "/courses/c1");
+    expect(await screen.findByRole("link", { name: "Continue React from Zero" })).toHaveAttribute("href", "/courses/c1/learn");
     expect(screen.queryByRole("link", { name: "Continue MongoDB Modelling" })).not.toBeInTheDocument();
   });
 

@@ -152,7 +152,7 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
                   <p className="mt-1 text-xs">{progress[c._id].percent}% complete</p>
                   {progress[c._id].percent < 100 && (
                     <Link
-                      to={`/courses/${c._id}`}
+                      to={`/courses/${c._id}/learn`}
                       aria-label={`Continue ${c.title}`}
                       className="relative z-10 mt-2 inline-block text-sm text-amber hover:underline"
                     >

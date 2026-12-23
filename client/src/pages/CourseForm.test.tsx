@@ -265,8 +265,21 @@ describe("CourseForm — lesson editor", () => {
     await userEvent.type(screen.getByLabelText("Duration (min)"), "15");
     await userEvent.click(screen.getByRole("button", { name: "Add lesson" }));
 
-    expect(spy).toHaveBeenCalledWith("c1", { title: "Deploy", durationMin: 15 });
+    expect(spy).toHaveBeenCalledWith("c1", { title: "Deploy", durationMin: 15, content: "" });
     expect(await screen.findByText("Deploy")).toBeInTheDocument();
+  });
+
+  it("sends the lesson content typed in the textarea", async () => {
+    mockLoad();
+    const spy = vi.spyOn(api, "addLesson")
+      .mockResolvedValue({ lesson: { _id: "l4", title: "Deploy", durationMin: 0, content: "Ship it" } });
+    await renderEditor();
+
+    await userEvent.type(screen.getByLabelText("Lesson title"), "Deploy");
+    await userEvent.type(screen.getByLabelText("Lesson content"), "Ship it");
+    await userEvent.click(screen.getByRole("button", { name: "Add lesson" }));
+
+    expect(spy).toHaveBeenCalledWith("c1", { title: "Deploy", durationMin: 0, content: "Ship it" });
   });
 
   // Client mirrors the server's "title required" rule — no request fires.
@@ -308,7 +321,7 @@ describe("CourseForm — lesson editor", () => {
     await userEvent.type(within(row).getByLabelText("Lesson title"), " 2");
     await userEvent.click(within(row).getByRole("button", { name: "Save" }));
 
-    expect(spy).toHaveBeenCalledWith("c1", "l1", { title: "Intro 2", durationMin: 10 });
+    expect(spy).toHaveBeenCalledWith("c1", "l1", { title: "Intro 2", durationMin: 10, content: "" });
     expect(await screen.findByText("Intro 2")).toBeInTheDocument();
   });
 

@@ -6,6 +6,8 @@ export interface ILesson {
   _id: Types.ObjectId;
   title: string;
   durationMin: number;
+  /** Plain-text lesson body shown in the course player. Never sent to the public. */
+  content: string;
 }
 
 export interface ICourse extends Document {
@@ -35,6 +37,7 @@ const courseSchema = new Schema<ICourse>(
     lessons: [{
       title: { type: String, required: true, trim: true, maxlength: 200 },
       durationMin: { type: Number, default: 0, min: 0 },
+      content: { type: String, default: "", maxlength: 10000 },
     }],
     students: [{ type: Schema.Types.ObjectId, ref: "User" }],
     // New courses start as private work-in-progress. Only "published" courses

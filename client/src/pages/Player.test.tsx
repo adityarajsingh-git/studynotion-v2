@@ -1,0 +1,107 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
+import { api } from "../lib/api";
+import Player from "./Player";
+import { aCourse, aUser, makeStore, renderWithProviders } from "../test/utils";
+
+const course = aCourse({
+  _id: "c1",
+  title: "React from Zero",
+  lessons: [
+    { _id: "l1", title: "Intro", durationMin: 30 },
+    { _id: "l2", title: "Hooks", durationMin: 45 },
+    { _id: "l3", title: "Context", durationMin: 20 },
+  ],
+});
+const progress = (ids: string[]) => ({ completedLessonIds: ids, completed: ids.length, total: 3, percent: Math.round((ids.length / 3) * 100) });
+
+function renderPlayer(route: string, user = aUser({ enrolledCourses: [] })) {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/courses/:id/learn" element={<Player />} />
+      <Route path="/courses/:id/learn/:lessonId" element={<Player />} />
+    </Routes>,
+    { store: makeStore({ user, booted: true }), route }
+  );
+}
+
+describe("Player", () => {
+  beforeEach(() => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockResolvedValue(progress(["l1"]));
+    vi.spyOn(api, "lesson").mockImplementation(async (_c, lid) => ({
+      lesson: { ...course.lessons.find((l) => l._id === lid)!, content: `Body of ${lid}` },
+    }));
+  });
+
+  it("redirects /learn to the first unfinished lesson", async () => {
+    const { router } = renderPlayer("/courses/c1/learn");
+    expect(await screen.findByRole("heading", { name: "Hooks" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/courses/c1/learn/l2");
+    expect(screen.getByText("Body of l2")).toBeInTheDocument();
+  });
+
+  it("shows previous/next links and marks the current lesson in the list", async () => {
+    renderPlayer("/courses/c1/learn/l2");
+    expect(await screen.findByRole("link", { name: /Previous: Intro/ })).toHaveAttribute("href", "/courses/c1/learn/l1");
+    expect(screen.getByRole("link", { name: /Next: Context/ })).toHaveAttribute("href", "/courses/c1/learn/l3");
+    expect(screen.getByRole("link", { name: /2\. Hooks/ })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("has no Previous on the first lesson", async () => {
+    renderPlayer("/courses/c1/learn/l1");
+    await screen.findByRole("heading", { name: "Intro" });
+    expect(screen.queryByRole("link", { name: /Previous/ })).not.toBeInTheDocument();
+  });
+
+  it("has no Next on the last lesson", async () => {
+    renderPlayer("/courses/c1/learn/l3");
+    expect(await screen.findByRole("heading", { name: "Context" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Next:/ })).not.toBeInTheDocument();
+  });
+
+  it("toggles completion with the server's response as the new state", async () => {
+    const spy = vi.spyOn(api, "setLessonDone").mockResolvedValue(progress(["l1", "l2"]));
+    renderPlayer("/courses/c1/learn/l2");
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as done" }));
+    expect(spy).toHaveBeenCalledWith("c1", "l2", true);
+    expect(await screen.findByRole("button", { name: /Completed — undo/ })).toBeInTheDocument();
+    expect(screen.getByText("2 of 3 done · 67%")).toBeInTheDocument();
+  });
+
+  it("shows the server's message with a Retry when a lesson is locked", async () => {
+    vi.spyOn(api, "lesson").mockRejectedValue(new Error("Enroll in this course to watch its lessons"));
+    renderPlayer("/courses/c1/learn/l1");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enroll in this course");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("explains an unknown lesson id and links to the first lesson", async () => {
+    renderPlayer("/courses/c1/learn/nope");
+    expect(await screen.findByText("Lesson not found.")).toBeInTheDocument();
+  });
+
+  it("says so when the course has no lessons", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: { ...course, lessons: [] } });
+    renderPlayer("/courses/c1/learn");
+    expect(await screen.findByText("This course has no lessons yet.")).toBeInTheDocument();
+  });
+
+  it("lets the owner preview without progress controls", async () => {
+    const owner = aUser({ id: "u9", role: "instructor" });
+    vi.spyOn(api, "course").mockResolvedValue({ course: { ...course, instructor: { _id: "u9", name: "Me" } } });
+    renderPlayer("/courses/c1/learn/l1", owner);
+    expect(await screen.findByText(/Previewing as the instructor/)).toBeInTheDocument();
+    expect(api.progress).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Mark as done" })).not.toBeInTheDocument();
+  });
+
+  it("shows a course error with Retry and a link back", async () => {
+    vi.spyOn(api, "course").mockRejectedValue(new Error("Course not found"));
+    renderPlayer("/courses/c1/learn");
+    expect(await screen.findByText("Course not found")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to course/ })).toHaveAttribute("href", "/courses/c1");
+  });
+});

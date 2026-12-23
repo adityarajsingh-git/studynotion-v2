@@ -13,7 +13,11 @@ export interface ApiUser {
   enrolledCourses: EnrolledCourse[];
 }
 /** _id lets the client target a lesson for edit/delete/reorder. */
-export interface ApiLesson { _id: string; title: string; durationMin: number }
+export interface ApiLesson {
+  _id: string; title: string; durationMin: number;
+  /** Lesson body. Only the owner's course payload and GET lesson include it. */
+  content?: string;
+}
 
 export interface ApiCourse {
   _id: string; title: string; description: string; price: number; thumbnailColor: string;
@@ -57,6 +61,7 @@ export type CourseUpdate = Partial<CoursePayload & { status: "draft" | "publishe
 export interface LessonPayload {
   title: string;
   durationMin?: number;
+  content?: string;
 }
 
 /** Fired by request() when the server rejects the stored token. */
@@ -99,6 +104,8 @@ export const api = {
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
   categories: () => request<{ categories: { _id: string; name: string }[] }>("/categories"),
   enroll: (id: string) => request<{ message: string }>(`/courses/${id}/enroll`, { method: "POST" }),
+  lesson: (courseId: string, lessonId: string) =>
+    request<{ lesson: ApiLesson }>(`/courses/${courseId}/lessons/${lessonId}`),
   progress: (id: string) => request<Progress>(`/courses/${id}/progress`),
   myProgress: () =>
     request<{ progress: Record<string, Pick<Progress, "completed" | "total" | "percent">> }>("/courses/progress/mine"),

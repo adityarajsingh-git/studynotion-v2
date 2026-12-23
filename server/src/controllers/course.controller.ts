@@ -21,9 +21,16 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * funnels through here, so a new handler can't reintroduce the leak by shaping
  * its own response — the same discipline serializeUser() enforces for auth.
  */
-function serializeCourse(course: ICourse) {
-  const { students, ...rest } = course.toObject();
-  return { ...rest, studentCount: Array.isArray(students) ? students.length : 0 };
+function serializeCourse(course: ICourse, { lessonContent = false } = {}) {
+  const { students, lessons, ...rest } = course.toObject();
+  return {
+    ...rest,
+    // Lesson bodies are the paid part of a course: they leave the server only
+    // through the owner's getCourse or the gated lesson endpoint, never the
+    // public catalog/course payloads.
+    lessons: (lessons ?? []).map(({ content, ...l }: ILesson) => (lessonContent ? { ...l, content } : l)),
+    studentCount: Array.isArray(students) ? students.length : 0,
+  };
 }
 
 const DEFAULT_LIMIT = 12;
@@ -96,7 +103,7 @@ export async function getMyCourses(req: Request, res: Response) {
     .populate("instructor", "name")
     .populate("category", "name")
     .sort("-createdAt");
-  res.json({ success: true, courses: courses.map(serializeCourse) });
+  res.json({ success: true, courses: courses.map((c) => serializeCourse(c)) });
 }
 
 export async function getCourse(req: Request, res: Response) {
@@ -122,7 +129,9 @@ export async function getCourse(req: Request, res: Response) {
       return res.status(404).json({ success: false, message: "Course not found" });
   }
 
-  res.json({ success: true, course: serializeCourse(course) });
+  const owner = course.instructor as unknown as { _id?: unknown } | null;
+  const isOwner = !!req.user && !!owner?._id && String(owner._id) === req.user.id;
+  res.json({ success: true, course: serializeCourse(course, { lessonContent: isOwner }) });
 }
 
 /**
@@ -270,14 +279,16 @@ async function findOwnedCourse(req: Request, res: Response): Promise<ICourse | n
 }
 
 /**
- * Validates the only two fields a lesson payload may set — everything else in
+ * Validates the only three fields a lesson payload may set — everything else in
  * the body is ignored (same whitelist discipline as UPDATABLE_FIELDS, so a
  * lesson can never smuggle arbitrary keys into the document). `title` is
  * mandatory on create but optional on edit; `durationMin` is always optional
  * (create defaults it to 0).
  */
 function lessonPayloadError(body: Record<string, unknown>, requireTitle: boolean): string | null {
-  const { title, durationMin } = body;
+  const { title, durationMin, content } = body;
+  if (content !== undefined && (typeof content !== "string" || content.length > 10000))
+    return "content must be a string of at most 10000 characters";
   if (title === undefined) {
     if (requireTitle) return "title is required";
   } else if (typeof title !== "string" || !title.trim()) {
@@ -304,6 +315,7 @@ export async function addLesson(req: Request, res: Response) {
   course.lessons.push({
     title: (body.title as string).trim(),
     durationMin: (body.durationMin as number | undefined) ?? 0,
+    content: (body.content as string | undefined) ?? "",
   } as ILesson);
   await course.save();
 
@@ -328,6 +340,7 @@ export async function updateLesson(req: Request, res: Response) {
 
   if (body.title !== undefined) lesson.title = (body.title as string).trim();
   if (body.durationMin !== undefined) lesson.durationMin = body.durationMin as number;
+  if (body.content !== undefined) lesson.content = body.content as string;
   await course.save();
   res.json({ success: true, lesson });
 }
@@ -459,6 +472,25 @@ export const setLessonCompletion = (complete: boolean) => async (req: Request, r
   });
   res.json(await progressPayload(course, req.user!.id));
 };
+
+/**
+ * One lesson with its body, for the course player. Readable by the course's
+ * owner (any status) and by enrolled learners (published only). Same denial
+ * rules as the progress endpoints: drafts 404 for non-owners, a published
+ * course you haven't enrolled in is 403.
+ */
+export async function getLesson(req: Request, res: Response) {
+  const course = Types.ObjectId.isValid(req.params.id) ? await Course.findById(req.params.id) : null;
+  const userId = req.user!.id;
+  const isOwner = !!course && String(course.instructor) === userId;
+  if (!course || (course.status !== "published" && !isOwner))
+    return res.status(404).json({ success: false, message: "Course not found" });
+  if (!isOwner && !course.students.some((s) => String(s) === userId))
+    return res.status(403).json({ success: false, message: "Enroll in this course to watch its lessons" });
+  const lesson = course.lessons.find((l) => String(l._id) === req.params.lessonId);
+  if (!lesson) return res.status(404).json({ success: false, message: "Lesson not found" });
+  res.json({ success: true, lesson });
+}
 
 /**
  * Batch progress for the dashboard: one call for every course the caller is

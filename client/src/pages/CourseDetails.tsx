@@ -109,6 +109,11 @@ export default function CourseDetails() {
         {isOwner
           ? <>
               {course.status === "draft" && <span className="text-sm">Draft — only you can see this.</span>}
+              {course.lessons.length > 0 && (
+                <Link to={`/courses/${course._id}/learn`} className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
+                  Preview lessons
+                </Link>
+              )}
               <Link to={`/instructor/courses/${course._id}/edit`} className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
                 Edit course
               </Link>
@@ -116,6 +121,11 @@ export default function CourseDetails() {
           : enrolled
           ? <>
               <span className="font-semibold text-amber">✓ You're enrolled</span>
+              {course.lessons.length > 0 && (
+                <Link to={`/courses/${course._id}/learn`} className="rounded-xl bg-amber px-6 py-2.5 font-semibold text-ink hover:bg-amber-dark">
+                  {progress && progress.completed > 0 && progress.percent < 100 ? "Continue learning" : "Start learning"}
+                </Link>
+              )}
               <Link to="/dashboard" className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
                 Go to dashboard
               </Link>

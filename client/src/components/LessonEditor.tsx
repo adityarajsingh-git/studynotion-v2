@@ -14,7 +14,8 @@ const labelCls = "mb-1 block text-sm text-cream";
  */
 function validate(
   titleRaw: string,
-  durationRaw: string
+  durationRaw: string,
+  content: string
 ): { error: string } | { error: null; title: string; durationMin: number } {
   const title = titleRaw.trim();
   if (!title) return { error: "Lesson title is required." };
@@ -23,6 +24,7 @@ function validate(
   const durationMin = durationRaw.trim() === "" ? 0 : Number(durationRaw);
   if (!Number.isInteger(durationMin) || durationMin < 0)
     return { error: "Duration must be a non-negative whole number of minutes." };
+  if (content.length > 10000) return { error: "Lesson content must be 10000 characters or fewer." };
   return { error: null, title, durationMin };
 }
 
@@ -44,6 +46,8 @@ export default function LessonEditor({
   const [lessons, setLessons] = useState<ApiLesson[]>(initialLessons);
   const [newTitle, setNewTitle] = useState("");
   const [newDuration, setNewDuration] = useState("");
+  const [newContent, setNewContent] = useState("");
+  const [editContent, setEditContent] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDuration, setEditDuration] = useState("");
@@ -69,15 +73,16 @@ export default function LessonEditor({
 
   function onAdd(e: FormEvent) {
     e.preventDefault();
-    const v = validate(newTitle, newDuration);
+    const v = validate(newTitle, newDuration, newContent);
     if (v.error !== null) return setError(v.error);
     void run(async () => {
       // The server returns the created lesson (with its _id) — append that,
       // never a locally-guessed one.
-      const { lesson } = await api.addLesson(courseId, { title: v.title, durationMin: v.durationMin });
+      const { lesson } = await api.addLesson(courseId, { title: v.title, durationMin: v.durationMin, content: newContent });
       setLessons((ls) => [...ls, lesson]);
       setNewTitle("");
       setNewDuration("");
+      setNewContent("");
     });
   }
 
@@ -85,16 +90,18 @@ export default function LessonEditor({
     setEditingId(l._id);
     setEditTitle(l.title);
     setEditDuration(String(l.durationMin));
+    setEditContent(l.content ?? "");
     setError("");
   }
 
   function onSaveEdit() {
-    const v = validate(editTitle, editDuration);
+    const v = validate(editTitle, editDuration, editContent);
     if (v.error !== null) return setError(v.error);
     void run(async () => {
       const { lesson } = await api.updateLesson(courseId, editingId!, {
         title: v.title,
         durationMin: v.durationMin,
+        content: editContent,
       });
       setLessons((ls) => ls.map((l) => (l._id === lesson._id ? lesson : l)));
       setEditingId(null);
@@ -147,6 +154,11 @@ export default function LessonEditor({
                     <label htmlFor={`le-duration-${l._id}`} className={labelCls}>Duration (min)</label>
                     <input id={`le-duration-${l._id}`} value={editDuration}
                       onChange={(e) => setEditDuration(e.target.value)} type="number" min={0} className={inputCls} />
+                  </div>
+                  <div>
+                    <label htmlFor={`le-content-${l._id}`} className={labelCls}>Lesson content</label>
+                    <textarea id={`le-content-${l._id}`} value={editContent} rows={6}
+                      onChange={(e) => setEditContent(e.target.value)} className={inputCls} />
                   </div>
                   <div className="flex gap-2">
                     <button onClick={onSaveEdit} disabled={mutating}
@@ -215,6 +227,11 @@ export default function LessonEditor({
           <label htmlFor="le-new-duration" className={labelCls}>Duration (min)</label>
           <input id="le-new-duration" value={newDuration}
             onChange={(e) => setNewDuration(e.target.value)} type="number" min={0} className={inputCls} />
+        </div>
+        <div>
+          <label htmlFor="le-new-content" className={labelCls}>Lesson content</label>
+          <textarea id="le-new-content" value={newContent} rows={4}
+            onChange={(e) => setNewContent(e.target.value)} className={inputCls} />
         </div>
         <button disabled={mutating}
           className="rounded-xl bg-amber px-5 py-2 font-semibold text-ink hover:bg-amber-dark disabled:opacity-60">

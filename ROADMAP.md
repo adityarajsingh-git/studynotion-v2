@@ -24,7 +24,7 @@ secret, a paid service or an owner decision.
 - [x] Catalog search box and category select have accessible names (not placeholder-only)
 - [x] Landing page copy matches reality (the course builder has shipped; it still says "lands in Week 2")
 - [x] Student dashboard shows a Retry when the progress fetch fails, instead of silently dropping the bars
-- [ ] Course player page with previous/next lesson navigation (needs lesson content model first)
+- [x] Course player page (`/courses/:id/learn/:lessonId`) with previous/next navigation, text lesson content (owner-edited, enrolled-only), done toggle; Continue links go to the first unfinished lesson
 - [x] Ratings & reviews: model, endpoints (`GET/PUT/DELETE /courses/:id/reviews`), course-page UI with average, list and an enrolled-only form
 - [x] Instructor dashboard error state has a Retry button, like the catalog and course page
 - [x] Dashboard "Your courses" shows an enrolled-course count and a "Continue" link for unfinished courses
@@ -44,6 +44,8 @@ secret, a paid service or an owner decision.
 
 - [x] Catalog cards show the average rating (batch summary on the list endpoint)
 - [x] Review list pagination / "Show more" (server `page`/`limit`, default 10)
+- [ ] Course player remembers the last-viewed lesson and offers keyboard shortcuts (←/→)
+- [ ] Lesson content supports Markdown (needs a sanitizing renderer — a dependency, ask first)
 - [ ] Catalog can sort by rating or newest (`sort` query param, kept in the URL)
 
 ## Reliability and accessibility

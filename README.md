@@ -27,6 +27,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 📚 Catalog — courses with category filter + search and "Load more" pagination, powered by query params
 - 📄 Course pages — lessons, duration, instructor, enrollment, per-lesson completion with a progress bar (also on dashboard cards)
 - 🧑‍🎓 Dashboard — profile + enrolled courses (instructors: their courses with student counts)
+- ▶️ Course player — enrolled learners (and the owner, as a preview) read lessons one by one with previous/next navigation and a done toggle
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 
@@ -102,8 +103,8 @@ comma-separated, no spaces around commas:
 ## Tests
 
 ```bash
-cd server && npm test     # 130 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 172 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 133 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 184 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the

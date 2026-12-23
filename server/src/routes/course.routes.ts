@@ -2,7 +2,7 @@ import { Router } from "express";
 import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
   addLesson, updateLesson, deleteLesson, reorderLessons, enroll,
-  getProgress, setLessonCompletion, getMyProgress,
+  getProgress, setLessonCompletion, getMyProgress, getLesson,
 } from "../controllers/course.controller";
 import { listReviews, upsertReview, deleteReview } from "../controllers/review.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
@@ -35,6 +35,7 @@ r.patch("/:id/lessons/:lessonId", requireAuth, requireRole("instructor"), asyncH
 r.delete("/:id/lessons/:lessonId", requireAuth, requireRole("instructor"), asyncHandler(deleteLesson));
 
 // ——— Learner progress (enrolled students only; enforced in the controller) ———
+r.get("/:id/lessons/:lessonId", requireAuth, asyncHandler(getLesson));
 r.get("/:id/progress", requireAuth, asyncHandler(getProgress));
 r.put("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(true)));
 r.delete("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(false)));
