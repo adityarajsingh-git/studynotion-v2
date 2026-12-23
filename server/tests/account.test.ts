@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app";
-import { auth, makeUser } from "./helpers";
+import { auth, makeCategory, makeCourse, makeUser } from "./helpers";
+import { Course } from "../src/models/Course";
+import { Review } from "../src/models/Review";
 
 const app = createApp();
 
@@ -68,5 +70,61 @@ describe("PUT /api/v2/auth/password", () => {
   it("requires auth", async () => {
     const res = await request(app).put("/api/v2/auth/password").send({ currentPassword: "a", newPassword: "bbbbbb" });
     expect(res.status).toBe(401);
+  });
+});
+
+describe("DELETE /api/v2/auth/me", () => {
+  const del = (token: string, password: unknown = "secret123") =>
+    request(app).delete("/api/v2/auth/me").set(auth(token)).send({ password });
+
+  it("deletes the account: login fails and the old token is dead", async () => {
+    const u = await makeUser(app);
+    expect((await del(u.token)).status).toBe(200);
+    const login = await request(app).post("/api/v2/auth/login").send({ email: u.user.email, password: "secret123" });
+    expect(login.status).toBe(401);
+    expect((await request(app).get("/api/v2/auth/me").set(auth(u.token))).status).toBe(404);
+  });
+
+  it("rejects a wrong or missing password with 400 and keeps the account", async () => {
+    const u = await makeUser(app);
+    expect((await del(u.token, "nope")).status).toBe(400);
+    expect((await del(u.token, "")).status).toBe(400);
+    expect((await del(u.token, { $ne: "" })).status).toBe(400);
+    expect((await request(app).get("/api/v2/auth/me").set(auth(u.token))).status).toBe(200);
+  });
+
+  it("requires auth", async () => {
+    expect((await request(app).delete("/api/v2/auth/me").send({ password: "x" })).status).toBe(401);
+  });
+
+  it("removes a learner from rosters and deletes their reviews", async () => {
+    const inst = await makeUser(app, { role: "instructor" });
+    const learner = await makeUser(app);
+    const cat = await makeCategory();
+    const course = await makeCourse({ instructorId: inst.user.id, categoryId: String(cat._id) });
+    await request(app).post(`/api/v2/courses/${course._id}/enroll`).set(auth(learner.token));
+    await request(app).put(`/api/v2/courses/${course._id}/reviews`).set(auth(learner.token)).send({ rating: 5, comment: "great" });
+    expect((await del(learner.token)).status).toBe(200);
+    expect((await Course.findById(course._id))!.students).toHaveLength(0);
+    expect(await Review.countDocuments({ course: course._id })).toBe(0);
+  });
+
+  it("blocks an instructor whose course has students with 409", async () => {
+    const inst = await makeUser(app, { role: "instructor" });
+    const learner = await makeUser(app);
+    const cat = await makeCategory();
+    const course = await makeCourse({ instructorId: inst.user.id, categoryId: String(cat._id) });
+    await request(app).post(`/api/v2/courses/${course._id}/enroll`).set(auth(learner.token));
+    const res = await del(inst.token);
+    expect(res.status).toBe(409);
+    expect(await Course.exists({ _id: course._id })).toBeTruthy();
+  });
+
+  it("deletes an instructor's student-less courses with the account", async () => {
+    const inst = await makeUser(app, { role: "instructor" });
+    const cat = await makeCategory();
+    const course = await makeCourse({ instructorId: inst.user.id, categoryId: String(cat._id) });
+    expect((await del(inst.token)).status).toBe(200);
+    expect(await Course.exists({ _id: course._id })).toBeNull();
   });
 });

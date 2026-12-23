@@ -1,9 +1,10 @@
 import { FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { api } from "../lib/api";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { AppDispatch, RootState } from "../store/store";
-import { userUpdated } from "../store/authSlice";
+import { logout, userUpdated } from "../store/authSlice";
 
 const input = "w-full rounded-xl border border-edge bg-panel px-4 py-3 text-cream outline-none focus:border-amber";
 const submit = "rounded-xl bg-amber px-6 py-2.5 font-semibold text-ink hover:bg-amber-dark disabled:opacity-60";
@@ -100,13 +101,69 @@ function PasswordForm() {
   );
 }
 
+function DeleteAccount() {
+  const dispatch = useDispatch<AppDispatch>();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result>(null);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setResult(null);
+    try {
+      await api.deleteAccount({ password });
+      nav("/");
+      dispatch(logout());
+    } catch (err) {
+      setResult({ ok: false, text: (err as Error).message });
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-4 rounded-2xl border border-red-400/40 bg-panel/40 p-6" aria-labelledby="del-h">
+      <h2 id="del-h" className="text-lg font-semibold text-red-400">Delete account</h2>
+      <p className="text-sm">
+        This permanently removes your account, your progress and your reviews. It can't be undone.
+        Instructors must unpublish courses that still have students first.
+      </p>
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="rounded-xl border border-red-400 px-6 py-2.5 font-semibold text-red-400 hover:bg-red-400/10">
+          Delete my account
+        </button>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-4">
+          <label className="block text-sm">
+            <span className="mb-1 block">Confirm with your password</span>
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus autoComplete="current-password" className={input} />
+          </label>
+          <Feedback result={result} />
+          <div className="flex flex-wrap gap-3">
+            <button disabled={busy || !password} className="rounded-xl bg-red-500 px-6 py-2.5 font-semibold text-white hover:bg-red-600 disabled:opacity-60">
+              {busy ? "Deleting…" : "Permanently delete"}
+            </button>
+            <button type="button" disabled={busy} onClick={() => { setOpen(false); setPassword(""); setResult(null); }} className="rounded-xl border border-edge px-6 py-2.5 text-cream hover:border-amber">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
 export default function Account() {
   useDocumentTitle("Account");
+  // Signed out (e.g. right after deleting the account): the forms need a user, so render nothing.
+  if (!useSelector((s: RootState) => s.auth.user)) return null;
   return (
     <main className="mx-auto max-w-xl space-y-6 px-4 py-10 sm:px-5 sm:py-14">
       <h1 className="text-3xl font-bold text-cream">Account settings</h1>
       <ProfileForm />
       <PasswordForm />
+      <DeleteAccount />
     </main>
   );
 }

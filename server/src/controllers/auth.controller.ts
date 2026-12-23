@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { User, IUser } from "../models/User";
+import { Course } from "../models/Course";
+import { Review } from "../models/Review";
 import { signToken } from "../utils/jwt";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -104,4 +106,37 @@ export async function changePassword(req: Request, res: Response) {
   user.password = await bcrypt.hash(newPassword, 10);
   await user.save();
   return res.json({ success: true, message: "Password updated" });
+}
+
+/**
+ * Permanent account deletion, confirmed with the password (400 when wrong, for
+ * the same reason as changePassword). An instructor whose courses still have
+ * students is blocked with 409 — deleting them would orphan those learners'
+ * libraries, the same rule as deleteCourse. Otherwise their courses (and the
+ * reviews on them) go too. As a learner, the user is removed from every course
+ * roster and their own reviews are deleted, so no dangling ids are left behind.
+ */
+export async function deleteMe(req: Request, res: Response) {
+  const { password } = req.body ?? {};
+  if (typeof password !== "string" || !password)
+    return res.status(400).json({ success: false, message: "password is required" });
+
+  const user = await User.findById(req.user!.id).select("+password");
+  if (!user) return res.status(404).json({ success: false, message: "User not found" });
+  if (!(await bcrypt.compare(password, user.password)))
+    return res.status(400).json({ success: false, message: "Password is incorrect" });
+
+  const owned = await Course.find({ instructor: user._id }).select("students");
+  if (owned.some((c) => c.students.length > 0))
+    return res.status(409).json({
+      success: false,
+      message: "You have courses with enrolled students — unpublish them instead of deleting your account",
+    });
+
+  const ownedIds = owned.map((c) => c._id);
+  await Course.deleteMany({ _id: { $in: ownedIds } });
+  await Review.deleteMany({ $or: [{ course: { $in: ownedIds } }, { user: user._id }] });
+  await Course.updateMany({ students: user._id }, { $pull: { students: user._id } });
+  await user.deleteOne();
+  return res.json({ success: true, message: "Account deleted" });
 }

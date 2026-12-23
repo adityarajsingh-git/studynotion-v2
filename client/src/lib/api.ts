@@ -111,6 +111,8 @@ export const api = {
     request<{ user: ApiUser }>("/auth/me", { method: "PATCH", body: JSON.stringify(body) }),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     request<{ message: string }>("/auth/password", { method: "PUT", body: JSON.stringify(body) }),
+  deleteAccount: (body: { password: string }) =>
+    request<{ message: string }>("/auth/me", { method: "DELETE", body: JSON.stringify(body) }),
   courses: (q = "") =>
     request<{ courses: ApiCourse[]; page?: number; total?: number; hasMore?: boolean }>(`/courses${q}`),
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),

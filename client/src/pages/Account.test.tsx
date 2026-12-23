@@ -61,4 +61,33 @@ describe("Account page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Update password" }));
     expect((await screen.findByRole("alert")).textContent).toContain("incorrect");
   });
+
+  it("deletes the account after password confirmation and signs out", async () => {
+    const spy = vi.spyOn(api, "deleteAccount").mockResolvedValue({ message: "Account deleted" });
+    const { store } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+    await userEvent.type(screen.getByLabelText("Confirm with your password"), "secret123");
+    await userEvent.click(screen.getByRole("button", { name: "Permanently delete" }));
+    await waitFor(() => expect(store.getState().auth.user).toBeNull());
+    expect(spy).toHaveBeenCalledWith({ password: "secret123" });
+  });
+
+  it("shows the server error and stays signed in when deletion is refused", async () => {
+    vi.spyOn(api, "deleteAccount").mockRejectedValue(new Error("You have courses with enrolled students"));
+    const { store } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+    await userEvent.type(screen.getByLabelText("Confirm with your password"), "pw");
+    await userEvent.click(screen.getByRole("button", { name: "Permanently delete" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("enrolled students");
+    expect(store.getState().auth.user).not.toBeNull();
+  });
+
+  it("cancel closes the confirmation without calling the API", async () => {
+    const spy = vi.spyOn(api, "deleteAccount");
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Confirm with your password")).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+  });
 });
