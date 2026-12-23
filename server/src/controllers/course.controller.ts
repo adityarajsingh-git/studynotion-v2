@@ -593,3 +593,63 @@ export async function removeFromWishlist(req: Request, res: Response) {
   await User.findByIdAndUpdate(req.user!.id, { $pull: { wishlist: req.params.id } });
   res.json({ success: true, saved: false });
 }
+
+/**
+ * Owner-only course analytics. Progress lives on User.completedLessons, so one
+ * $unwind + $group over the enrolled users yields per-lesson counts; finishers
+ * are a single countDocuments with $all. Counts cover CURRENTLY enrolled
+ * learners only (there is no enrolment history).
+ * ponytail: computed per request; cache or denormalise if courses get thousands of students.
+ */
+export async function getAnalytics(req: Request, res: Response) {
+  const course = Types.ObjectId.isValid(req.params.id) ? await Course.findById(req.params.id) : null;
+  if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+  const denial = ownershipDenial(course, req.user!.id);
+  if (denial) {
+    return res.status(denial).json({
+      success: false,
+      message: denial === 404 ? "Course not found" : "You can only view analytics for your own courses",
+    });
+  }
+  const lessonIds = course.lessons.map((l) => l._id);
+  const enrolled = course.students.length;
+  const [perLesson, finishers, ratings] = await Promise.all([
+    lessonIds.length
+      ? User.aggregate([
+          { $match: { _id: { $in: course.students } } },
+          { $unwind: "$completedLessons" },
+          { $match: { completedLessons: { $in: lessonIds } } },
+          { $group: { _id: "$completedLessons", count: { $sum: 1 } } },
+        ])
+      : [],
+    lessonIds.length
+      ? User.countDocuments({ _id: { $in: course.students }, completedLessons: { $all: lessonIds } })
+      : 0,
+    Review.aggregate([
+      { $match: { course: course._id } },
+      { $group: { _id: "$rating", count: { $sum: 1 } } },
+    ]),
+  ]);
+  const counts = new Map<string, number>(perLesson.map((r: { _id: Types.ObjectId; count: number }) => [String(r._id), r.count]));
+  const histogram = [1, 2, 3, 4, 5].map((rating) => ({
+    rating,
+    count: ratings.find((r: { _id: number; count: number }) => r._id === rating)?.count ?? 0,
+  }));
+  const reviewCount = histogram.reduce((n, h) => n + h.count, 0);
+  const average = reviewCount
+    ? Math.round((histogram.reduce((n, h) => n + h.rating * h.count, 0) / reviewCount) * 10) / 10
+    : 0;
+  res.json({
+    success: true,
+    analytics: {
+      enrolled,
+      completed: finishers,
+      completionRate: enrolled ? Math.round((finishers / enrolled) * 100) : 0,
+      lessons: course.lessons.map((l) => {
+        const done = counts.get(String(l._id)) ?? 0;
+        return { _id: l._id, title: l.title, completed: done, percent: enrolled ? Math.round((done / enrolled) * 100) : 0 };
+      }),
+      reviews: { average, count: reviewCount, histogram },
+    },
+  });
+}

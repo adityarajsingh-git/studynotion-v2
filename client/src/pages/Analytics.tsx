@@ -1,0 +1,103 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api, CourseAnalytics } from "../lib/api";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
+
+function Bar({ label, percent, right }: { label: string; percent: number; right: string }) {
+  return (
+    <li className="flex items-center gap-3 text-sm">
+      <span className="w-40 shrink-0 truncate text-cream sm:w-56" title={label}>{label}</span>
+      <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
+        className="h-2 flex-1 overflow-hidden rounded-full bg-edge">
+        <div className="h-full bg-amber" style={{ width: `${percent}%` }} />
+      </div>
+      <span className="w-20 shrink-0 text-right text-muted">{right}</span>
+    </li>
+  );
+}
+
+const Tile = ({ label, value }: { label: string; value: string }) => (
+  <div className="rounded-2xl border border-edge bg-panel p-5">
+    <div className="text-2xl font-semibold text-cream">{value}</div>
+    <div className="mt-1 text-sm text-muted">{label}</div>
+  </div>
+);
+
+/** Owner-only stats page: enrolment/completion tiles, per-lesson completion, rating histogram. */
+export default function Analytics() {
+  const { id } = useParams();
+  const [data, setData] = useState<CourseAnalytics | null>(null);
+  const [err, setErr] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useDocumentTitle("Course analytics");
+
+  useEffect(() => {
+    if (!id) return;
+    let stale = false;
+    setData(null); setErr("");
+    api.analytics(id)
+      .then((d) => { if (!stale) setData(d.analytics); })
+      .catch((e) => { if (!stale) setErr(e.message); });
+    return () => { stale = true; };
+  }, [id, attempt]);
+
+  const back = <Link to="/dashboard" className="text-sm text-cream hover:text-amber">← Back to dashboard</Link>;
+
+  if (err)
+    return (
+      <main className="mx-auto max-w-4xl px-5 py-16">
+        <div role="alert" className="rounded-xl border border-edge bg-panel p-6">
+          <p className="text-amber">{err}</p>
+          <div className="mt-4 flex items-center gap-4">
+            <button onClick={() => setAttempt((n) => n + 1)} className="rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink hover:bg-amber-dark">Retry</button>
+            {back}
+          </div>
+        </div>
+      </main>
+    );
+  if (!data) return <main className="mx-auto max-w-4xl px-5 py-16">Loading analytics…</main>;
+
+  const maxRating = Math.max(1, ...data.reviews.histogram.map((h) => h.count));
+  return (
+    <main className="mx-auto max-w-4xl px-5 py-10">
+      {back}
+      <h1 className="mt-3 text-3xl font-semibold text-cream">Course analytics</h1>
+      <p className="mt-1 text-sm text-muted">Counts cover currently enrolled learners.</p>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <Tile label="Enrolled" value={String(data.enrolled)} />
+        <Tile label="Finished the course" value={String(data.completed)} />
+        <Tile label="Completion rate" value={`${data.completionRate}%`} />
+      </div>
+
+      <section className="mt-10" aria-labelledby="lesson-heading">
+        <h2 id="lesson-heading" className="text-xl font-semibold text-cream">Lesson completion</h2>
+        {data.lessons.length === 0 ? (
+          <p className="mt-3 text-muted">This course has no lessons yet.</p>
+        ) : data.enrolled === 0 ? (
+          <p className="mt-3 text-muted">No students yet — completion appears once someone enrolls.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {data.lessons.map((l) => <Bar key={l._id} label={l.title} percent={l.percent} right={`${l.completed} · ${l.percent}%`} />)}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-10" aria-labelledby="rating-heading">
+        <h2 id="rating-heading" className="text-xl font-semibold text-cream">Ratings</h2>
+        {data.reviews.count === 0 ? (
+          <p className="mt-3 text-muted">No reviews yet.</p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-muted">{data.reviews.average} average from {data.reviews.count} {data.reviews.count === 1 ? "review" : "reviews"}</p>
+            <ul className="mt-4 space-y-3">
+              {[...data.reviews.histogram].reverse().map((h) => (
+                <Bar key={h.rating} label={`${h.rating} ${h.rating === 1 ? "star" : "stars"}`} percent={Math.round((h.count / maxRating) * 100)} right={String(h.count)} />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

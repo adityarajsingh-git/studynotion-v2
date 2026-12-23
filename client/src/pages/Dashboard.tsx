@@ -85,9 +85,14 @@ function InstructorCourses() {
                 <span className="text-muted">
                   {c.studentCount} {c.studentCount === 1 ? "student" : "students"} · {formatPrice(c.price)}
                 </span>
-                <Link to={`/instructor/courses/${c._id}/edit`} className="text-amber hover:underline">
-                  Edit
-                </Link>
+                <span className="flex gap-3">
+                  <Link to={`/instructor/courses/${c._id}/analytics`} className="text-amber hover:underline">
+                    Analytics
+                  </Link>
+                  <Link to={`/instructor/courses/${c._id}/edit`} className="text-amber hover:underline">
+                    Edit
+                  </Link>
+                </span>
               </div>
             </div>
           ))}

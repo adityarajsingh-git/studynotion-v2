@@ -19,6 +19,13 @@ export interface ApiLesson {
   content?: string;
 }
 
+/** Owner-only stats for one course (currently enrolled learners only). */
+export interface CourseAnalytics {
+  enrolled: number; completed: number; completionRate: number;
+  lessons: { _id: string; title: string; completed: number; percent: number }[];
+  reviews: { average: number; count: number; histogram: { rating: number; count: number }[] };
+}
+
 export interface ApiCourse {
   _id: string; title: string; description: string; price: number; thumbnailColor: string;
   instructor?: { _id?: string; name: string };
@@ -122,6 +129,8 @@ export const api = {
   saveReview: (id: string, body: { rating: number; comment: string }) =>
     request<ReviewSummary & { review: ApiReview }>(`/courses/${id}/reviews`, { method: "PUT", body: JSON.stringify(body) }),
   deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
+
+  analytics: (id: string) => request<{ analytics: CourseAnalytics }>(`/courses/${id}/analytics`),
 
   // ——— Instructor course builder ———
   // All authenticated: request() already attaches the Bearer token, so these

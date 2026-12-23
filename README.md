@@ -31,6 +31,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - ♡ Wishlist — save courses for later from the course page; the dashboard lists them with a Remove button
 - ⚙️ Account settings — edit your name and change your password (current password required)
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
+- 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 
 See [ROADMAP.md](./ROADMAP.md) for what's landing next — this repo is in active development.
