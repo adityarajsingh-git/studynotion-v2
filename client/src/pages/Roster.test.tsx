@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { api, RosterPage, RosterRow } from "../lib/api";
 import Roster from "./Roster";
+import * as exporter from "../lib/notesExport";
 import { aUser, makeStore, renderWithProviders } from "../test/utils";
 
 afterEach(() => vi.restoreAllMocks());
@@ -77,5 +78,31 @@ describe("Roster page", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Nope");
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Amy")).toBeTruthy();
+  });
+
+  it("exports every page of the current search as CSV, with formula-safe names", async () => {
+    const spy = vi.spyOn(api, "roster").mockImplementation(async (_id, o = {}) =>
+      o.limit === 50
+        ? o.page === 2 ? page([row("Bob")], { page: 2, hasMore: false }) : page([row("=HYPERLINK(1)")], { hasMore: true })
+        : page([row("Amy")], { total: 2, hasMore: true }));
+    const dl = vi.spyOn(exporter, "downloadText").mockImplementation(() => {});
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Export CSV" }));
+    await vi.waitFor(() => expect(dl).toHaveBeenCalled());
+    expect(spy).toHaveBeenCalledWith("c1", expect.objectContaining({ page: 2, limit: 50 }));
+    const [name, text, type] = dl.mock.calls[0];
+    expect([name, type]).toEqual(["students.csv", "text/csv"]);
+    expect(text).toContain(`"'=HYPERLINK(1)","2026-12-01","1","2","50",""`);
+    expect(text).toContain('"Bob"');
+  });
+
+  it("shows an alert when the export fails", async () => {
+    vi.spyOn(api, "roster").mockImplementation(async (_id, o = {}) => {
+      if (o.limit === 50) throw new Error("boom");
+      return page([row("Amy")]);
+    });
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Export CSV" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn't export: boom");
   });
 });

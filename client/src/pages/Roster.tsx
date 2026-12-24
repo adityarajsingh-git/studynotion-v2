@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, RosterPage, RosterRow, RosterSort } from "../lib/api";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { toCsv } from "../lib/csv";
+import { downloadText } from "../lib/notesExport";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "—");
 
@@ -17,6 +19,8 @@ export default function Roster() {
   const [moreErr, setMoreErr] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportErr, setExportErr] = useState("");
   // Bumped on every fresh query so a slow "Load more" from an older filter is dropped.
   const generation = useRef(0);
   useDocumentTitle("Students");
@@ -49,6 +53,33 @@ export default function Roster() {
       if (gen === generation.current) setMoreErr((e as Error).message);
     } finally {
       if (gen === generation.current) setLoadingMore(false);
+    }
+  }
+
+  /** Fetches every page of the current search + sort (not just what is loaded) and downloads it. */
+  async function exportCsv() {
+    if (!id) return;
+    setExporting(true); setExportErr("");
+    try {
+      const all: RosterRow[] = [];
+      for (let page = 1; ; page++) {
+        const r = await api.roster(id, { q, sort, page, limit: 50 });
+        all.push(...r.roster);
+        if (!r.hasMore) break;
+      }
+      const iso = (d: string | null) => (d ? d.slice(0, 10) : "");
+      downloadText(
+        "students.csv",
+        toCsv(
+          ["Name", "Enrolled", "Lessons completed", "Total lessons", "Progress %", "Completed"],
+          all.map((r) => [r.name, iso(r.enrolledAt), r.completed, r.total, r.percent, iso(r.completedAt)])
+        ),
+        "text/csv"
+      );
+    } catch (e) {
+      setExportErr(`Couldn't export: ${(e as Error).message}`);
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -99,9 +130,15 @@ export default function Roster() {
         </div>
       ) : (
         <>
-          <p role="status" className="mt-4 text-sm text-muted">
-            {meta.total} {meta.total === 1 ? "student" : "students"}{q ? ` matching "${q}"` : ""}
-          </p>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p role="status" className="text-sm text-muted">
+              {meta.total} {meta.total === 1 ? "student" : "students"}{q ? ` matching "${q}"` : ""}
+            </p>
+            <button onClick={exportCsv} disabled={exporting} className="text-sm text-amber hover:underline disabled:opacity-60">
+              {exporting ? "Exporting…" : "Export CSV"}
+            </button>
+          </div>
+          {exportErr && <p role="alert" className="mt-2 text-sm text-amber">{exportErr}</p>}
           <div className="mt-3 overflow-x-auto rounded-xl border border-edge bg-panel">
             <table className="w-full min-w-[32rem] text-left text-sm">
               <thead className="border-b border-edge text-muted">
