@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
-  addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
+  duplicateCourse, addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
   getProgress, setLessonCompletion, getMyProgress, getLesson,
   getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
@@ -24,6 +24,7 @@ r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
 // narrows it to THIS course's instructor — role alone is not authorization.
 r.patch("/:id", requireAuth, requireRole("instructor"), asyncHandler(updateCourse));
 r.delete("/:id", requireAuth, requireRole("instructor"), asyncHandler(deleteCourse));
+r.post("/:id/duplicate", requireAuth, requireRole("instructor"), asyncHandler(duplicateCourse));
 r.post("/:id/enroll", requireAuth, asyncHandler(enroll));
 r.delete("/:id/enroll", requireAuth, asyncHandler(unenroll));
 

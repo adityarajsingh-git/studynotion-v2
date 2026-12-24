@@ -56,7 +56,7 @@ Learner experience
 Instructor tools
 - [x] Instructor student roster per course: name, enrolment date, progress and completion date, paged, no emails (`GET /courses/:id/roster`, `/instructor/courses/:id/roster`), linked from dashboard cards
 - [x] Roster filters by name and sorts by name / progress / newest enrolment
-- [ ] Instructor can duplicate a course as a draft (lessons copied, no students or reviews)
+- [x] Instructor can duplicate a course as a draft (`POST /courses/:id/duplicate`; lessons + content copied, no students or reviews; "Duplicate" on dashboard cards opens the copy in the editor; failures show an alert)
 
 Account and reliability
 - [ ] After logout (and account deletion) no per-user client state lingers: wishlist/progress caches, last-viewed lesson keys, in-flight requests are cleared or ignored (audit, with tests)

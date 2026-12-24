@@ -204,6 +204,38 @@ export async function createCourse(req: Request, res: Response) {
 }
 
 /**
+ * Copies a course the caller owns into a new draft. Deliberately copies only
+ * authored content (title, description, category, price, thumbnail, lessons) —
+ * never students, reviews or status, so the copy starts as clean private work.
+ * Same ownership gate as update/delete (draft → 404, published → 403).
+ */
+export async function duplicateCourse(req: Request, res: Response) {
+  if (!Types.ObjectId.isValid(req.params.id))
+    return res.status(404).json({ success: false, message: "Course not found" });
+
+  const src = await Course.findById(req.params.id);
+  if (!src) return res.status(404).json({ success: false, message: "Course not found" });
+
+  const denial = ownershipDenial(src, req.user!.id);
+  if (denial === 404) return res.status(404).json({ success: false, message: "Course not found" });
+  if (denial === 403) return res.status(403).json({ success: false, message: "You do not own this course" });
+
+  const suffix = " (copy)";
+  const copy = await Course.create({
+    // Title is capped at 120; trim the original so the suffix always fits.
+    title: src.title.slice(0, 120 - suffix.length) + suffix,
+    description: src.description,
+    category: src.category,
+    price: src.price,
+    thumbnailColor: src.thumbnailColor,
+    lessons: src.lessons.map((l) => ({ title: l.title, durationMin: l.durationMin, content: l.content })),
+    instructor: req.user!.id,
+    status: "draft",
+  });
+  res.status(201).json({ success: true, course: serializeCourse(copy) });
+}
+
+/**
  * The fields a PATCH is allowed to touch — a whitelist, so everything else in
  * req.body is silently ignored (REST convention: unknown members are not an
  * error). Piping req.body straight into an update would be mass assignment:

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { RootState } from "../store/store";
 import { api, ApiCourse } from "../lib/api";
 import { formatPrice } from "../lib/format";
@@ -23,6 +23,22 @@ function InstructorCourses() {
   const [courses, setCourses] = useState<ApiCourse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [duplicating, setDuplicating] = useState<string | null>(null);
+  const [dupError, setDupError] = useState("");
+  const navigate = useNavigate();
+
+  /** The copy is a private draft, so land the instructor straight in its editor. */
+  async function duplicate(c: ApiCourse) {
+    setDupError("");
+    setDuplicating(c._id);
+    try {
+      const { course } = await api.duplicateCourse(c._id);
+      navigate(`/instructor/courses/${course._id}/edit`);
+    } catch (e) {
+      setDupError(`Couldn't duplicate "${c.title}": ${(e as Error).message}`);
+      setDuplicating(null);
+    }
+  }
 
   useEffect(() => {
     let stale = false;
@@ -71,6 +87,8 @@ function InstructorCourses() {
           .
         </p>
       ) : (
+        <>
+        {dupError && <p role="alert" className="mt-3 text-sm text-red-400">{dupError}</p>}
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((c) => (
             <div key={c._id} className="rounded-2xl border border-edge bg-panel p-5">
@@ -100,11 +118,20 @@ function InstructorCourses() {
                   <Link to={`/instructor/courses/${c._id}/edit`} className="text-amber hover:underline">
                     Edit
                   </Link>
+                  <button
+                    onClick={() => duplicate(c)}
+                    disabled={duplicating !== null}
+                    aria-label={`Duplicate ${c.title}`}
+                    className="text-amber hover:underline disabled:opacity-50"
+                  >
+                    {duplicating === c._id ? "Duplicating…" : "Duplicate"}
+                  </button>
                 </span>
               </div>
             </div>
           ))}
         </div>
+        </>
       )}
     </>
   );

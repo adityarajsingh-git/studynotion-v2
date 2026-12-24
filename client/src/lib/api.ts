@@ -193,6 +193,8 @@ export const api = {
     request<{ course: ApiCourse }>("/courses", { method: "POST", body: JSON.stringify(data) }),
   updateCourse: (id: string, patch: CourseUpdate) =>
     request<{ course: ApiCourse }>(`/courses/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  duplicateCourse: (id: string) =>
+    request<{ course: ApiCourse }>(`/courses/${id}/duplicate`, { method: "POST" }),
   deleteCourse: (id: string) =>
     request<{ message: string }>(`/courses/${id}`, { method: "DELETE" }),
   addLesson: (courseId: string, data: LessonPayload) =>

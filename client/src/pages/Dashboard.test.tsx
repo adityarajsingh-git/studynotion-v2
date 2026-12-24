@@ -171,6 +171,29 @@ describe("Dashboard — instructor view", () => {
     expect(screen.queryByRole("link", { name: "MongoDB Modelling" })).not.toBeInTheDocument();
   });
 
+  it("Duplicate creates a copy and opens its editor", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    const spy = vi.spyOn(api, "duplicateCourse").mockResolvedValue({ course: aCourse({ _id: "c9", title: "React from Zero (copy)" }) });
+    const { router } = renderAs(instructor);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Duplicate React from Zero" }));
+
+    expect(spy).toHaveBeenCalledWith("c1");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/instructor/courses/c9/edit"));
+  });
+
+  it("Duplicate failure shows an alert and stays on the dashboard", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    vi.spyOn(api, "duplicateCourse").mockRejectedValue(new Error("boom"));
+    const { router } = renderAs(instructor);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Duplicate MongoDB Modelling" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't duplicate "MongoDB Modelling": boom/);
+    expect(router.state.location.pathname).toBe("/");
+    expect(screen.getByRole("button", { name: "Duplicate MongoDB Modelling" })).toBeEnabled();
+  });
+
   // The create flow must be reachable straight from the dashboard.
   it("always offers a New course button", async () => {
     vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
