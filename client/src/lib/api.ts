@@ -30,6 +30,13 @@ export interface CourseAnalytics {
   undated: number;
 }
 
+/** One enrolled learner as the instructor sees them — never includes an email. */
+export interface RosterRow {
+  name: string; enrolledAt: string | null; completed: number; total: number; percent: number; completedAt: string | null;
+}
+export type RosterSort = "name" | "progress" | "enrolled";
+export interface RosterPage { roster: RosterRow[]; page: number; total: number; enrolled: number; hasMore: boolean }
+
 export interface ApiCourse {
   _id: string; title: string; description: string; price: number; thumbnailColor: string;
   instructor?: { _id?: string; name: string };
@@ -168,6 +175,14 @@ export const api = {
     request<{ review: ApiReview }>(`/courses/${id}/reviews/${reviewId}/reply`, { method: "DELETE" }),
   deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
 
+  roster: (id: string, o: { q?: string; sort?: RosterSort; page?: number } = {}) => {
+    const p = new URLSearchParams();
+    if (o.q) p.set("q", o.q);
+    if (o.sort && o.sort !== "name") p.set("sort", o.sort);
+    if (o.page && o.page > 1) p.set("page", String(o.page));
+    const qs = p.toString();
+    return request<RosterPage>(`/courses/${id}/roster${qs ? `?${qs}` : ""}`);
+  },
   analytics: (id: string) => request<{ analytics: CourseAnalytics }>(`/courses/${id}/analytics`),
 
   // ——— Instructor course builder ———

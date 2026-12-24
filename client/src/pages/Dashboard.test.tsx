@@ -154,6 +154,14 @@ describe("Dashboard — instructor view", () => {
     expect(editLinks[1]).toHaveAttribute("href", "/instructor/courses/c2/edit");
   });
 
+  it("links Students to the course roster", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    renderAs(instructor);
+
+    await screen.findByText("React from Zero");
+    expect(screen.getAllByRole("link", { name: "Students" })[0]).toHaveAttribute("href", "/instructor/courses/c1/roster");
+  });
+
   // Drafts have no public page, so only the published title links to it.
   it("links published titles to the public course page, not drafts", async () => {
     vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });

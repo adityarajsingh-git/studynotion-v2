@@ -719,3 +719,61 @@ export async function getAnalytics(req: Request, res: Response) {
     },
   });
 }
+
+const ROSTER_SORTS = ["name", "progress", "enrolled"] as const;
+
+/**
+ * Owner-only student roster: name, enrolment date, progress and completion
+ * date per enrolled learner. Emails are deliberately NOT returned — an
+ * instructor needs to see how learners are doing, not their contact details.
+ * `q` filters by name (substring, case-insensitive); `sort` is name (default),
+ * progress (highest first) or enrolled (newest first). Learners with no
+ * enrolment date sort last under "enrolled".
+ * ponytail: loads every enrolled user and pages in memory; move to an aggregation if courses reach thousands of students.
+ */
+export async function getRoster(req: Request, res: Response) {
+  const course = await findOwnedCourse(req, res);
+  if (!course) return;
+  const page = positiveInt(req.query.page) ?? 1;
+  const limit = Math.min(positiveInt(req.query.limit) ?? 20, 50);
+  if (Number.isNaN(page) || Number.isNaN(limit))
+    return res.status(400).json({ success: false, message: "Invalid page or limit" });
+  const sort = req.query.sort === undefined ? "name" : String(req.query.sort);
+  if (!(ROSTER_SORTS as readonly string[]).includes(sort))
+    return res.status(400).json({ success: false, message: "Invalid sort" });
+  const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+
+  const lessonIds = new Set(course.lessons.map((l) => String(l._id)));
+  const total = lessonIds.size;
+  const users = await User.find({ _id: { $in: course.students } })
+    .select("name completedLessons enrollments completions");
+  const rows = users.map((u) => {
+    const done = u.completedLessons.filter((id) => lessonIds.has(String(id))).length;
+    const at = (list: { course: Types.ObjectId; at: Date }[]) =>
+      list.find((e) => String(e.course) === String(course._id))?.at ?? null;
+    return {
+      name: u.name,
+      enrolledAt: at(u.enrollments),
+      completed: done,
+      total,
+      percent: total ? Math.round((done / total) * 100) : 0,
+      // Only meaningful while the learner is actually at 100%.
+      completedAt: total && done === total ? at(u.completions) : null,
+    };
+  });
+  const filtered = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  const time = (d: Date | null) => (d ? d.getTime() : -Infinity);
+  filtered.sort(
+    sort === "progress" ? (a, b) => b.percent - a.percent || byName(a, b)
+    : sort === "enrolled" ? (a, b) => time(b.enrolledAt) - time(a.enrolledAt) || byName(a, b)
+    : byName
+  );
+  const start = (page - 1) * limit;
+  res.json({
+    success: true,
+    roster: filtered.slice(start, start + limit),
+    page, limit, total: filtered.length, enrolled: rows.length,
+    hasMore: start + limit < filtered.length,
+  });
+}

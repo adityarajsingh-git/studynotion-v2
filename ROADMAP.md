@@ -54,8 +54,8 @@ Learner experience
 - [ ] Notes page filters by course and sorts by last edited
 
 Instructor tools
-- [ ] Instructor student roster per course: name, enrolment date, progress and completion date, paged, no emails (`GET /courses/:id/roster`, `/instructor/courses/:id/roster`)
-- [ ] Roster filters by name and sorts by progress
+- [x] Instructor student roster per course: name, enrolment date, progress and completion date, paged, no emails (`GET /courses/:id/roster`, `/instructor/courses/:id/roster`), linked from dashboard cards
+- [x] Roster filters by name and sorts by name / progress / newest enrolment
 - [ ] Instructor can duplicate a course as a draft (lessons copied, no students or reviews)
 
 Account and reliability

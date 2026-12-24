@@ -22,6 +22,7 @@ const Notes = lazy(() => import("./pages/Notes"));
 const AllNotes = lazy(() => import("./pages/AllNotes"));
 const Account = lazy(() => import("./pages/Account"));
 const Analytics = lazy(() => import("./pages/Analytics"));
+const Roster = lazy(() => import("./pages/Roster"));
 const Categories = lazy(() => import("./pages/Categories"));
 const CourseForm = lazy(() => import("./pages/CourseForm"));
 
@@ -74,6 +75,7 @@ export default function App() {
           <Route path="/instructor/courses/new" element={<ProtectedRoute role="instructor"><CourseForm /></ProtectedRoute>} />
           <Route path="/instructor/courses/:id/edit" element={<ProtectedRoute role="instructor"><CourseForm /></ProtectedRoute>} />
           <Route path="/instructor/courses/:id/analytics" element={<ProtectedRoute role="instructor"><Analytics /></ProtectedRoute>} />
+          <Route path="/instructor/courses/:id/roster" element={<ProtectedRoute role="instructor"><Roster /></ProtectedRoute>} />
           <Route path="/instructor/categories" element={<ProtectedRoute role="instructor"><Categories /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>

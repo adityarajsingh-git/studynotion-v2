@@ -36,6 +36,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
 - 💬 Review replies — the course owner can answer each review once; the reply shows publicly under it
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
+- 👥 Student roster — per course: name, enrolment date, progress and completion date (no emails), with name search, sorting and paging
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 
 See [ROADMAP.md](./ROADMAP.md) for what's landing next — this repo is in active development.

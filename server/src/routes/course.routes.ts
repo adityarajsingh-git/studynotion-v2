@@ -3,7 +3,7 @@ import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
   addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
   getProgress, setLessonCompletion, getMyProgress, getLesson,
-  getAnalytics, getWishlist, saveToWishlist, removeFromWishlist,
+  getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
 import { listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
@@ -50,6 +50,7 @@ r.get("/:id/lessons/:lessonId/note", requireAuth, asyncHandler(getNote));
 r.put("/:id/lessons/:lessonId/note", requireAuth, asyncHandler(saveNote));
 r.delete("/:id/lessons/:lessonId/note", requireAuth, asyncHandler(deleteNote));
 
+r.get("/:id/roster", requireAuth, requireRole("instructor"), asyncHandler(getRoster));
 r.get("/:id/analytics", requireAuth, requireRole("instructor"), asyncHandler(getAnalytics));
 
 // ——— Wishlist (any signed-in user; rules live in the controller) ———

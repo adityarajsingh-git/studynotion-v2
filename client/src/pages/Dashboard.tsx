@@ -91,6 +91,9 @@ function InstructorCourses() {
                   {c.studentCount} {c.studentCount === 1 ? "student" : "students"} · {formatPrice(c.price)}
                 </span>
                 <span className="flex gap-3">
+                  <Link to={`/instructor/courses/${c._id}/roster`} className="text-amber hover:underline">
+                    Students
+                  </Link>
                   <Link to={`/instructor/courses/${c._id}/analytics`} className="text-amber hover:underline">
                     Analytics
                   </Link>

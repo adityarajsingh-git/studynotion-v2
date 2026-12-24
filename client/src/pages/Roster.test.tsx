@@ -1,0 +1,81 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
+import { api, RosterPage, RosterRow } from "../lib/api";
+import Roster from "./Roster";
+import { aUser, makeStore, renderWithProviders } from "../test/utils";
+
+afterEach(() => vi.restoreAllMocks());
+const render = () => renderWithProviders(
+  <Routes><Route path="/instructor/courses/:id/roster" element={<Roster />} /></Routes>,
+  { store: makeStore({ user: aUser({ role: "instructor" }) }), route: "/instructor/courses/c1/roster" },
+);
+const row = (name: string, o: Partial<RosterRow> = {}): RosterRow => ({
+  name, enrolledAt: "2026-12-01T00:00:00.000Z", completed: 1, total: 2, percent: 50, completedAt: null, ...o,
+});
+const page = (rows: RosterRow[], o: Partial<RosterPage> = {}): RosterPage => ({
+  roster: rows, page: 1, total: rows.length, enrolled: rows.length, hasMore: false, ...o,
+});
+
+describe("Roster page", () => {
+  it("lists learners with progress and dates", async () => {
+    vi.spyOn(api, "roster").mockResolvedValue(page([row("Amy"), row("Bob", { percent: 100, completed: 2, completedAt: "2026-12-20T00:00:00.000Z" })]));
+    render();
+    expect(screen.getByText("Loading students…")).toBeTruthy();
+    expect(await screen.findByText("Amy")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Bob progress" }).getAttribute("aria-valuenow")).toBe("100");
+    expect(screen.getByRole("status").textContent).toBe("2 students");
+    expect(screen.getByText("2/2 · 100%")).toBeTruthy();
+  });
+
+  it("shows the empty state when nobody is enrolled", async () => {
+    vi.spyOn(api, "roster").mockResolvedValue(page([]));
+    render();
+    expect(await screen.findByText("No students yet.")).toBeTruthy();
+  });
+
+  it("searches by name (debounced) and clears a no-match search", async () => {
+    const spy = vi.spyOn(api, "roster").mockImplementation(async (_id, o = {}) =>
+      o.q ? page([], { enrolled: 2 }) : page([row("Amy"), row("Bob")]));
+    render();
+    await screen.findByText("Amy");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search students" }), "zz");
+    expect(await screen.findByText('No students match "zz".')).toBeTruthy();
+    expect(spy).toHaveBeenLastCalledWith("c1", { q: "zz", sort: "name" });
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(await screen.findByText("Amy")).toBeTruthy();
+  });
+
+  it("re-queries when the sort changes", async () => {
+    const spy = vi.spyOn(api, "roster").mockResolvedValue(page([row("Amy")]));
+    render();
+    await screen.findByText("Amy");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sort students" }), "progress");
+    await vi.waitFor(() => expect(spy).toHaveBeenLastCalledWith("c1", { q: "", sort: "progress" }));
+  });
+
+  it("loads more, keeping rows when the next page fails and recovering on retry", async () => {
+    const spy = vi.spyOn(api, "roster")
+      .mockResolvedValueOnce(page([row("Amy")], { total: 2, enrolled: 2, hasMore: true }))
+      .mockRejectedValueOnce(new Error("Boom"))
+      .mockResolvedValueOnce(page([row("Bob")], { page: 2, total: 2, enrolled: 2 }));
+    render();
+    await screen.findByText("Amy");
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Boom");
+    expect(screen.getByText("Amy")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Bob")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(spy).toHaveBeenLastCalledWith("c1", { q: "", sort: "name", page: 2 });
+  });
+
+  it("shows the error with Retry and recovers", async () => {
+    vi.spyOn(api, "roster").mockRejectedValueOnce(new Error("Nope")).mockResolvedValue(page([row("Amy")]));
+    render();
+    expect((await screen.findByRole("alert")).textContent).toContain("Nope");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Amy")).toBeTruthy();
+  });
+});
