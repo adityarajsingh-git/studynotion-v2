@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { Note } from "../src/models/Note";
+import { Course } from "../src/models/Course";
 import { auth, makeCategory, makeCourse, makeUser } from "./helpers";
 
 const app = createApp();
@@ -101,5 +102,61 @@ describe("lesson notes", () => {
     const res = await request(app).delete("/api/v2/auth/me").set(auth(s.token)).send({ password: "secret123" });
     expect(res.status).toBe(200);
     expect(await Note.countDocuments({})).toBe(0);
+  });
+});
+
+describe("notes search", () => {
+  const put = (token: string, c: unknown, l: string, text: string) =>
+    request(app).put(noteUrl(c, l)).set(auth(token)).send({ text });
+  const search = (token: string, q?: string) =>
+    request(app).get("/api/v2/notes").query(q === undefined ? {} : { q }).set(auth(token));
+
+  it("requires auth", async () => {
+    expect((await request(app).get("/api/v2/notes")).status).toBe(401);
+  });
+
+  it("finds notes across courses, case-insensitively, newest first, with titles", async () => {
+    const a = await seed(), b = await seed();
+    const s = await enrolled(a.course._id);
+    await request(app).post(`/api/v2/courses/${b.course._id}/enroll`).set(auth(s.token));
+    await put(s.token, a.course._id, a.ids[0], "Closures capture scope");
+    await put(s.token, b.course._id, b.ids[1], "React CLOSURES in hooks");
+    await put(s.token, a.course._id, a.ids[1], "unrelated");
+    const res = await search(s.token, "closures");
+    expect(res.status).toBe(200);
+    expect(res.body.notes.map((n: { text: string }) => n.text)).toEqual(["React CLOSURES in hooks", "Closures capture scope"]);
+    expect(res.body.notes[0]).toMatchObject({ courseId: String(b.course._id), lessonId: b.ids[1], lessonTitle: "B" });
+    expect(res.body.notes[0].courseTitle).toBe("A Test Course");
+    expect(res.body.capped).toBe(false);
+    expect((await search(s.token)).body.notes).toHaveLength(3); // no q → everything
+  });
+
+  it("treats regex metacharacters literally", async () => {
+    const a = await seed();
+    const s = await enrolled(a.course._id);
+    await put(s.token, a.course._id, a.ids[0], "cost is $5 (approx.)");
+    await put(s.token, a.course._id, a.ids[1], "plain text");
+    expect((await search(s.token, "(approx.)")).body.notes).toHaveLength(1);
+    expect((await search(s.token, ".*")).body.notes).toHaveLength(0);
+  });
+
+  it("is private and drops unenrolled or unpublished courses", async () => {
+    const a = await seed();
+    const s = await enrolled(a.course._id);
+    const other = await enrolled(a.course._id);
+    await put(s.token, a.course._id, a.ids[0], "secret thought");
+    expect((await search(other.token, "secret")).body.notes).toHaveLength(0);
+    await request(app).delete(`/api/v2/courses/${a.course._id}/enroll`).set(auth(s.token));
+    expect((await search(s.token, "secret")).body.notes).toHaveLength(0);
+    await request(app).post(`/api/v2/courses/${a.course._id}/enroll`).set(auth(s.token));
+    expect((await search(s.token, "secret")).body.notes).toHaveLength(1);
+    await Course.updateOne({ _id: a.course._id }, { status: "draft" });
+    expect((await search(s.token, "secret")).body.notes).toHaveLength(0);
+  });
+
+  it("rejects an over-long or non-string q", async () => {
+    const s = await makeUser(app);
+    expect((await search(s.token, "x".repeat(101))).status).toBe(400);
+    expect((await request(app).get("/api/v2/notes?q[a]=1").set(auth(s.token))).status).toBe(400);
   });
 });

@@ -11,7 +11,7 @@ import { Note } from "../models/Note";
 // keeps results intuitive AND prevents ReDoS: a term like "(a+)+$" would
 // otherwise compile to a catastrophic-backtracking pattern that pins the event
 // loop and takes the whole server down.
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * The single course shape the API hands to clients. It deliberately DROPS the

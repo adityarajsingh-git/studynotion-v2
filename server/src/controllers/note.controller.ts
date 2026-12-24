@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import { Types } from "mongoose";
-import { enrolledCourseOr } from "./course.controller";
+import { enrolledCourseOr, escapeRegex } from "./course.controller";
 import { Note } from "../models/Note";
+import { Course } from "../models/Course";
 
 const MAX_LEN = 5000;
 
@@ -75,4 +76,35 @@ export async function listNotes(req: Request, res: Response) {
     return n ? [{ ...serialize(n), lessonTitle: l.title }] : [];
   });
   res.json({ success: true, notes: items });
+}
+
+const SEARCH_CAP = 100;
+
+/**
+ * Search the caller's notes across every course they are currently enrolled in
+ * (published only, so each result's player link works). `q` is a
+ * case-insensitive substring; empty/missing lists the most recently edited.
+ * ponytail: regex scan over the user's own notes (indexed by user), capped at
+ * SEARCH_CAP with no paging; add a text index / paging if people write thousands.
+ */
+export async function searchNotes(req: Request, res: Response) {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (req.query.q !== undefined && typeof req.query.q !== "string")
+    return res.status(400).json({ success: false, message: "q must be a string" });
+  if (q.length > 100) return res.status(400).json({ success: false, message: "q must be at most 100 characters" });
+  const courses = await Course.find({ students: req.user!.id, status: "published" }).select("title lessons");
+  const byId = new Map(courses.map((c) => [String(c._id), c]));
+  const notes = await Note.find({
+    user: req.user!.id,
+    course: { $in: [...byId.keys()] },
+    ...(q && { text: { $regex: escapeRegex(q), $options: "i" } }),
+  }).sort({ updatedAt: -1, _id: -1 }).limit(SEARCH_CAP);
+  const results = notes.flatMap((n) => {
+    const course = byId.get(String(n.course));
+    const lesson = course?.lessons.find((l) => String(l._id) === String(n.lesson));
+    return course && lesson
+      ? [{ ...serialize(n), courseId: String(course._id), courseTitle: course.title, lessonTitle: lesson.title }]
+      : [];
+  });
+  res.json({ success: true, notes: results, capped: notes.length === SEARCH_CAP });
 }

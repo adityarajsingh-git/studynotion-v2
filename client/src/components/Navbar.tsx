@@ -23,6 +23,9 @@ export default function Navbar() {
               <NavLink to="/dashboard" className={({ isActive }) => isActive ? "text-amber" : "hover:text-cream"}>
                 Dashboard
               </NavLink>
+              <NavLink to="/notes" className={({ isActive }) => isActive ? "text-amber" : "hover:text-cream"}>
+                Notes
+              </NavLink>
               <NavLink to="/account" className={({ isActive }) => isActive ? "text-amber" : "hover:text-cream"}>
                 Account
               </NavLink>

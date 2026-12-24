@@ -1,0 +1,93 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { api, SearchedNote } from "../lib/api";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Wraps case-insensitive matches of `q` in <mark>; split with a capture group puts matches at odd indexes. */
+function Highlight({ text, q }: { text: string; q: string }) {
+  if (!q) return <>{text}</>;
+  return (
+    <>
+      {text.split(new RegExp(`(${escapeRe(q)})`, "i")).map((part, i) =>
+        i % 2 ? <mark key={i} className="rounded bg-amber/30 px-0.5 text-cream">{part}</mark> : part
+      )}
+    </>
+  );
+}
+
+/** Search every note the learner wrote, across all their enrolled courses. */
+export default function AllNotes() {
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [data, setData] = useState<{ notes: SearchedNote[]; capped: boolean } | null>(null);
+  const [err, setErr] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useDocumentTitle("Search notes");
+
+  useEffect(() => {
+    const t = setTimeout(() => setQ(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    let stale = false;
+    setData(null); setErr("");
+    api.searchNotes(q)
+      .then((r) => { if (!stale) setData(r); })
+      .catch((e) => { if (!stale) setErr(e.message); });
+    return () => { stale = true; };
+  }, [q, attempt]);
+
+  return (
+    <main className="mx-auto max-w-3xl px-5 py-10">
+      <h1 className="text-2xl font-bold text-cream">My notes</h1>
+      <p className="mt-1 text-sm">Search everything you've written across your courses.</p>
+      <input
+        type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+        aria-label="Search notes" placeholder="Search your notes…" maxLength={100}
+        className="mt-5 w-full rounded-xl border border-edge bg-panel px-4 py-2.5 text-cream placeholder:text-cream/40 focus:border-amber focus:outline-none"
+      />
+      {err ? (
+        <div role="alert" className="mt-6 rounded-xl border border-edge bg-panel p-6">
+          <p className="text-amber">{err}</p>
+          <button onClick={() => setAttempt((n) => n + 1)} className="mt-4 rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink hover:bg-amber-dark">Retry</button>
+        </div>
+      ) : !data ? (
+        <p className="mt-6">Loading notes…</p>
+      ) : data.notes.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-edge bg-panel p-6">
+          {q ? (
+            <>
+              <p className="text-cream">No notes match "{q}".</p>
+              <button onClick={() => setSearch("")} className="mt-3 text-sm text-amber hover:underline">Clear search</button>
+            </>
+          ) : (
+            <>
+              <p className="text-cream">You haven't written any notes yet.</p>
+              <Link to="/dashboard" className="mt-3 inline-block text-sm text-amber hover:underline">Go to your courses</Link>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          <p role="status" className="mt-4 text-sm">
+            {data.notes.length}{data.capped ? "+" : ""} {data.notes.length === 1 ? "note" : "notes"}
+            {data.capped && " (showing the most recent — narrow your search to see others)"}
+          </p>
+          <ul className="mt-3 space-y-4">
+            {data.notes.map((n) => (
+              <li key={n.lessonId} className="rounded-xl border border-edge bg-panel p-4">
+                <p className="text-xs">{n.courseTitle}</p>
+                <Link to={`/courses/${n.courseId}/learn/${n.lessonId}`} className="font-semibold text-cream hover:text-amber">{n.lessonTitle}</Link>
+                <p className="mt-2 whitespace-pre-wrap text-sm"><Highlight text={n.text} q={q} /></p>
+                <p className="mt-2 text-xs">Updated {new Date(n.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}

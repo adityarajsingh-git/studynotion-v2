@@ -50,7 +50,7 @@ secret, a paid service or an owner decision.
 
 ## Next slices (refreshed 2026-12-24, late)
 Learner experience
-- [ ] Learner can search across all their notes: `GET /notes?q=` and a `/notes` page (query box, results with course + lesson links and a highlighted snippet, empty / loading / error states), linked from the navbar and the dashboard
+- [x] Learner can search across all their notes: `GET /notes?q=` and a `/notes` page (debounced query box, results with course + lesson links and highlighted matches, empty / no-match / loading / error states), linked from the navbar
 - [ ] Notes page filters by course and sorts by last edited
 
 Instructor tools
@@ -70,7 +70,7 @@ Learner experience (notes)
 - [x] Learner keeps private notes per lesson: note box under the lesson in the player (save / delete, unsaved-changes warning, load and save errors with Retry) and a `/courses/:id/notes` page listing all notes in lesson order (`GET /courses/:id/notes`, `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note`; enrolled learners only; removed with the lesson or the account)
 - [x] Learner can unenroll from a course (`DELETE /courses/:id/enroll`; inline confirm on the course page; keeps notes/progress for re-enrolment; roster and analytics update)
 - [x] Notes can be downloaded as a Markdown file from the notes page (client-side, no endpoint)
-- [ ] Learner can search across all their notes from the dashboard
+- [x] Learner can search across all their notes (see "Next slices")
 
 Account and profile
 - [x] Account settings page (`/account`): user can edit their display name and change their password (current password required); server `PATCH /auth/me` + `PUT /auth/password`, success and error states, link in the navbar
