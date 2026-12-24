@@ -26,7 +26,9 @@ function renderAs(user: ReturnType<typeof aUser>) {
 }
 
 describe("Dashboard", () => {
-  beforeEach(() => { vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] }); });
+  beforeEach(() => {
+    vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] });
+  });
 
   it("greets the user by first name", () => {
     renderAs(aUser());
@@ -111,6 +113,12 @@ describe("Dashboard", () => {
 });
 
 describe("Dashboard — instructor view", () => {
+  beforeEach(() => {
+    vi.spyOn(api, "instructorOverview").mockResolvedValue({
+      overview: { courses: { total: 2, published: 1, draft: 1 }, students: 12, reviews: 3, averageRating: 4.3, needsReply: 2 },
+    });
+  });
+
   // The core promise of Commit 11: instructors see their own courses, and the
   // status of each one is spelled out in text, not just colour.
   it("lists the instructor's courses with Draft/Published badges", async () => {
@@ -259,6 +267,39 @@ describe("Dashboard — instructor view", () => {
     renderAs(withCourses);
 
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("shows the instructor overview strip", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    renderAs(instructor);
+    const dl = (await screen.findByText("Average rating")).closest("dl")!;
+    expect(dl.textContent).toContain("12");
+    expect(dl.textContent).toContain("1 published");
+    expect(dl.textContent).toContain("4.3 ★");
+    expect(dl.textContent).toContain("3 reviews");
+    expect(screen.getByRole("link", { name: "Reply now" })).toHaveAttribute("href", "/instructor/reviews");
+  });
+
+  it("offers a Retry when the overview fails but still lists courses", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    const spy = vi.spyOn(api, "instructorOverview").mockRejectedValueOnce(new Error("down"));
+    renderAs(instructor);
+    expect(await screen.findByText(/Couldn't load your overview/)).toBeInTheDocument();
+    expect(await screen.findByText("MongoDB Modelling")).toBeInTheDocument();
+    spy.mockResolvedValue({ overview: { courses: { total: 2, published: 1, draft: 1 }, students: 0, reviews: 0, averageRating: null, needsReply: 0 } });
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("No reviews yet")).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("hides the strip for an instructor with no courses", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: [] });
+    vi.spyOn(api, "instructorOverview").mockResolvedValue({
+      overview: { courses: { total: 0, published: 0, draft: 0 }, students: 0, reviews: 0, averageRating: null, needsReply: 0 },
+    });
+    renderAs(instructor);
+    expect(await screen.findByText(/create your first one/)).toBeInTheDocument();
+    expect(screen.queryByText("Average rating")).not.toBeInTheDocument();
   });
 });
 

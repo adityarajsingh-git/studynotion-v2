@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
-  duplicateCourse, addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
+  duplicateCourse, getOverview, addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
   getProgress, setLessonCompletion, getMyProgress, getLesson,
   getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
@@ -18,6 +18,7 @@ r.get("/mine", requireAuth, requireRole("instructor"), asyncHandler(getMyCourses
 // Two path segments, so "/:id" can't swallow it, but keep it with the other fixed paths.
 r.get("/progress/mine", requireAuth, asyncHandler(getMyProgress));
 r.get("/wishlist/mine", requireAuth, asyncHandler(getWishlist));
+r.get("/overview/mine", requireAuth, requireRole("instructor"), asyncHandler(getOverview));
 r.get("/reviews/inbox", requireAuth, requireRole("instructor"), asyncHandler(reviewInbox));
 r.get("/:id", optionalAuth, asyncHandler(getCourse));
 r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));

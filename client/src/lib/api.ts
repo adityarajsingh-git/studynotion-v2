@@ -31,6 +31,14 @@ export interface CourseAnalytics {
 }
 
 /** One enrolled learner as the instructor sees them — never includes an email. */
+export interface InstructorOverview {
+  courses: { total: number; published: number; draft: number };
+  students: number;
+  reviews: number;
+  averageRating: number | null;
+  needsReply: number;
+}
+
 export interface RosterRow {
   name: string; enrolledAt: string | null; completed: number; total: number; percent: number; completedAt: string | null;
 }
@@ -185,11 +193,12 @@ export const api = {
     request<{ review: ApiReview }>(`/courses/${id}/reviews/${reviewId}/reply`, { method: "DELETE" }),
   deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
 
-  roster: (id: string, o: { q?: string; sort?: RosterSort; page?: number } = {}) => {
+  roster: (id: string, o: { q?: string; sort?: RosterSort; page?: number; limit?: number } = {}) => {
     const p = new URLSearchParams();
     if (o.q) p.set("q", o.q);
     if (o.sort && o.sort !== "name") p.set("sort", o.sort);
     if (o.page && o.page > 1) p.set("page", String(o.page));
+    if (o.limit) p.set("limit", String(o.limit));
     const qs = p.toString();
     return request<RosterPage>(`/courses/${id}/roster${qs ? `?${qs}` : ""}`);
   },
@@ -198,6 +207,7 @@ export const api = {
   // ——— Instructor course builder ———
   // All authenticated: request() already attaches the Bearer token, so these
   // stay plain one-liners like everything above.
+  instructorOverview: () => request<{ overview: InstructorOverview }>("/courses/overview/mine"),
   myCourses: () => request<{ courses: ApiCourse[] }>("/courses/mine"),
   createCourse: (data: CoursePayload) =>
     request<{ course: ApiCourse }>("/courses", { method: "POST", body: JSON.stringify(data) }),

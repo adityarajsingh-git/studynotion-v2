@@ -146,6 +146,34 @@ export async function getMyCourses(req: Request, res: Response) {
   res.json({ success: true, courses: courses.map((c) => serializeCourse(c)) });
 }
 
+/**
+ * Instructor dashboard strip: course counts, distinct learners across all own
+ * courses, and review stats. Reviews only count on published courses (the same
+ * scope as the review inbox), so `needsReply` matches the inbox badge.
+ */
+export async function getOverview(req: Request, res: Response) {
+  const courses = await Course.find({ instructor: req.user!.id }).select("status students");
+  const published = courses.filter((c) => c.status === "published");
+  const learners = new Set(courses.flatMap((c) => c.students.map(String)));
+  const [stats] = await Review.aggregate<{ count: number; avg: number; unreplied: number }>([
+    { $match: { course: { $in: published.map((c) => c._id) } } },
+    { $group: {
+      _id: null, count: { $sum: 1 }, avg: { $avg: "$rating" },
+      unreplied: { $sum: { $cond: [{ $ifNull: ["$reply.text", false] }, 0, 1] } },
+    } },
+  ]);
+  res.json({
+    success: true,
+    overview: {
+      courses: { total: courses.length, published: published.length, draft: courses.length - published.length },
+      students: learners.size,
+      reviews: stats?.count ?? 0,
+      averageRating: stats ? Math.round(stats.avg * 10) / 10 : null,
+      needsReply: stats?.unreplied ?? 0,
+    },
+  });
+}
+
 export async function getCourse(req: Request, res: Response) {
   // A non-ObjectId can never match a document, so treat it as "not found"
   // rather than letting Mongoose raise a CastError.

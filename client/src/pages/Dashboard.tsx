@@ -3,7 +3,7 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { RootState } from "../store/store";
-import { api, ApiCourse } from "../lib/api";
+import { api, ApiCourse, InstructorOverview } from "../lib/api";
 import { formatPrice } from "../lib/format";
 
 /** A11y: the meaning lives in the label text ("Draft"/"Published") — colour
@@ -13,6 +13,69 @@ function StatusBadge({ status }: { status: ApiCourse["status"] }) {
     <span className="rounded-md bg-amber px-2 py-0.5 text-xs font-semibold text-ink">Published</span>
   ) : (
     <span className="rounded-md border border-edge px-2 py-0.5 text-xs font-semibold text-muted">Draft</span>
+  );
+}
+
+/** At-a-glance numbers above the course grid. Secondary to the grid: if the
+ * call fails the grid still renders and this shows a small Retry. */
+function OverviewStrip() {
+  const [data, setData] = useState<InstructorOverview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let stale = false;
+    api
+      .instructorOverview()
+      .then((r) => { if (!stale) setData(r.overview); })
+      .catch(() => { if (!stale) setFailed(true); });
+    return () => { stale = true; };
+  }, [attempt]);
+
+  if (failed)
+    return (
+      <p role="alert" className="mt-5 text-sm text-red-400">
+        Couldn't load your overview.{" "}
+        <button onClick={() => { setFailed(false); setAttempt((n) => n + 1); }} className="text-amber hover:underline">
+          Retry
+        </button>
+      </p>
+    );
+  if (!data) return <p className="mt-5 text-sm text-muted">Loading overview…</p>;
+  if (data.courses.total === 0) return null;
+
+  const tile = "rounded-2xl border border-edge bg-panel p-4";
+  const label = "text-xs uppercase tracking-wide text-muted";
+  return (
+    <dl aria-label="Overview" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={tile}>
+        <dt className={label}>Students</dt>
+        <dd className="mt-1 text-2xl font-semibold text-cream">{data.students}</dd>
+      </div>
+      <div className={tile}>
+        <dt className={label}>Courses</dt>
+        <dd className="mt-1 text-2xl font-semibold text-cream">{data.courses.published} published</dd>
+        <dd className="text-sm text-muted">{data.courses.draft} draft</dd>
+      </div>
+      <div className={tile}>
+        <dt className={label}>Average rating</dt>
+        <dd className="mt-1 text-2xl font-semibold text-cream">
+          {data.averageRating === null ? "—" : `${data.averageRating.toFixed(1)} ★`}
+        </dd>
+        <dd className="text-sm text-muted">
+          {data.reviews === 0 ? "No reviews yet" : `${data.reviews} ${data.reviews === 1 ? "review" : "reviews"}`}
+        </dd>
+      </div>
+      <div className={tile}>
+        <dt className={label}>Needs reply</dt>
+        <dd className="mt-1 text-2xl font-semibold text-cream">{data.needsReply}</dd>
+        <dd className="text-sm">
+          <Link to="/instructor/reviews" className="text-amber hover:underline">
+            {data.needsReply > 0 ? "Reply now" : "Open inbox"}
+          </Link>
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -68,6 +131,8 @@ function InstructorCourses() {
           </Link>
         </div>
       </div>
+
+      <OverviewStrip />
 
       {error ? (
         <div className="mt-3">

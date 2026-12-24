@@ -37,6 +37,8 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 💬 Review replies — the course owner can answer each review once; the reply shows publicly under it
 - 📑 Duplicate course — instructors copy a course (lessons included) into a new draft from the dashboard
 - 📬 Review inbox — instructors see reviews across all their published courses, filter the ones without a reply and answer inline
+- 🧮 Instructor overview — dashboard strip with distinct students, average rating, reviews awaiting a reply and published/draft counts
+- 📤 Roster CSV export — download the (filtered) student list; cells are formula-injection-safe
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
 - 👥 Student roster — per course: name, enrolment date, progress and completion date (no emails), with name search, sorting and paging
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
