@@ -6,6 +6,7 @@ import { SESSION_EXPIRED } from "./lib/api";
 import { bootSession, logout } from "./store/authSlice";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import ErrorBoundary from "./components/ErrorBoundary";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -59,6 +60,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <div ref={pageRef} tabIndex={-1} className="flex-1 outline-none">
+        <ErrorBoundary key={pathname}>
         <Suspense fallback={<div className="p-10 text-center">Loading…</div>}>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -82,6 +84,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
+        </ErrorBoundary>
       </div>
       <Footer />
     </div>

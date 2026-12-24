@@ -62,6 +62,20 @@ export async function listCourses(req: Request, res: Response) {
   }
   if (search) filter.title = { $regex: escapeRegex(String(search)), $options: "i" };
 
+  // `instructor` + `exclude` power "More from this instructor" on the course page.
+  // Both only narrow the already-published filter, so drafts stay unreachable.
+  const { instructor, exclude } = req.query;
+  if (instructor !== undefined && instructor !== "") {
+    if (!Types.ObjectId.isValid(String(instructor)))
+      return res.status(400).json({ success: false, message: "Invalid instructor filter" });
+    filter.instructor = String(instructor);
+  }
+  if (exclude !== undefined && exclude !== "") {
+    if (!Types.ObjectId.isValid(String(exclude)))
+      return res.status(400).json({ success: false, message: "Invalid exclude filter" });
+    filter._id = { $ne: String(exclude) };
+  }
+
   // Price filter: `price=free|paid`, plus an optional `maxPrice` ceiling (whole rupees).
   const priceMode = req.query.price === undefined || req.query.price === "" ? "" : String(req.query.price);
   if (priceMode !== "" && priceMode !== "free" && priceMode !== "paid")

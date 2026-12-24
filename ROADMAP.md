@@ -74,12 +74,13 @@ Instructor tools
 - [x] Bulk publish / unpublish from the instructor dashboard (select cards, one action, per-course result summary; `PATCH /courses/bulk/status`, max 50 ids)
 
 Learner experience
-- [ ] Catalog "Recently viewed" / continue-learning strip on the landing page for signed-in learners
-- [ ] Course page lists "More from this instructor" (published courses only)
+- [x] Continue-learning strip on the landing page for signed-in learners (up to 3 unfinished enrolled courses with progress; hidden when loading, failed or empty)
+- [x] Course page lists "More from this instructor" (published courses only; `GET /courses?instructor=&exclude=`)
 
 Reliability
-- [ ] Top-level error boundary: a render crash shows a friendly "Something went wrong" page with Reload, instead of a blank screen
+- [x] Error boundary around the routes: a render crash shows a "Something went wrong" page with Reload / Go home, and clears on navigation
 - [ ] Backfill script so legacy enrolments and completions get dates (see Backlog)
+- [ ] Server test suite is flaky (random 20s timeouts, ~1 in 3 runs, also on clean main): find the cause in `tests/setup.ts` / vitest pool config
 
 Docs and quality
 - [ ] README API table and feature list cover reviews, wishlist, notes, analytics, certificates, account endpoints

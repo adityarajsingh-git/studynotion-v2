@@ -33,6 +33,16 @@ describe("CourseDetails", () => {
     localStorage.setItem("sn2_token", "t"); // signed-in tests: refreshUser ignores results without a session
     vi.spyOn(api, "reviews").mockResolvedValue({ average: 0, count: 0, reviews: [], mine: null });
     vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] });
+    vi.spyOn(api, "courses").mockResolvedValue({ courses: [] }); // "More from this instructor"
+  });
+
+  it("offers more published courses by the same instructor", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: { ...course, instructor: { _id: "i1", name: "Grace" } } });
+    vi.mocked(api.courses).mockResolvedValue({ courses: [aCourse({ _id: "c9", title: "Sequel" })] });
+    renderDetails();
+    expect(await screen.findByRole("heading", { name: "More from Grace" })).toBeInTheDocument();
+    expect(api.courses).toHaveBeenCalledWith("?instructor=i1&exclude=c1&limit=3");
+    expect(screen.getByText("Sequel")).toBeInTheDocument();
   });
 
   it("renders the course once loaded", async () => {

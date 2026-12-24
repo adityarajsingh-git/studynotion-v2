@@ -7,6 +7,7 @@ import { formatDuration, formatPrice, totalMinutes } from "../lib/format";
 import { AppDispatch, RootState } from "../store/store";
 import { refreshUser } from "../store/authSlice";
 import Reviews from "../components/Reviews";
+import MoreFromInstructor from "../components/MoreFromInstructor";
 
 export default function CourseDetails() {
   const { id } = useParams();
@@ -238,6 +239,10 @@ export default function CourseDetails() {
       </ul>
 
       <Reviews courseId={course._id} canReview={!!user && enrolled && !isOwner} signedIn={!!user} isOwner={isOwner} />
+
+      {course.status === "published" && course.instructor?._id && (
+        <MoreFromInstructor instructorId={course.instructor._id} instructorName={course.instructor.name} excludeId={course._id} />
+      )}
     </main>
   );
 }

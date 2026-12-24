@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ContinueLearning from "../components/ContinueLearning";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 const PILLARS = [
@@ -31,6 +32,7 @@ export default function Landing() {
           </a>
         </div>
       </section>
+      <ContinueLearning />
       <section className="mx-auto grid max-w-6xl gap-5 px-5 pb-24 sm:grid-cols-3">
         {PILLARS.map((p) => (
           <div key={p.t} className="rounded-2xl border border-edge bg-panel p-6">
