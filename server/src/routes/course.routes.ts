@@ -6,6 +6,7 @@ import {
   getAnalytics, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
 import { listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
+import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
 
@@ -41,6 +42,12 @@ r.get("/:id/lessons/:lessonId", requireAuth, asyncHandler(getLesson));
 r.get("/:id/progress", requireAuth, asyncHandler(getProgress));
 r.put("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(true)));
 r.delete("/:id/lessons/:lessonId/complete", requireAuth, asyncHandler(setLessonCompletion(false)));
+
+// ——— Private lesson notes (enrolled learners only; enforced in the controller) ———
+r.get("/:id/notes", requireAuth, asyncHandler(listNotes));
+r.get("/:id/lessons/:lessonId/note", requireAuth, asyncHandler(getNote));
+r.put("/:id/lessons/:lessonId/note", requireAuth, asyncHandler(saveNote));
+r.delete("/:id/lessons/:lessonId/note", requireAuth, asyncHandler(deleteNote));
 
 r.get("/:id/analytics", requireAuth, requireRole("instructor"), asyncHandler(getAnalytics));
 

@@ -46,6 +46,8 @@ export interface ApiCourse {
 }
 
 /** Learner progress for one course; the server recomputes it on every call. */
+export interface ApiNote { lessonId: string; text: string; updatedAt: string }
+
 export interface Progress {
   completedLessonIds: string[]; completed: number; total: number; percent: number;
   /** ISO time the learner first reached 100%; null if unfinished or finished before this was tracked. */
@@ -142,6 +144,14 @@ export const api = {
     request<{ progress: Record<string, Pick<Progress, "completed" | "total" | "percent">> }>("/courses/progress/mine"),
   setLessonDone: (courseId: string, lessonId: string, done: boolean) =>
     request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
+  notes: (courseId: string) =>
+    request<{ notes: (ApiNote & { lessonTitle: string })[] }>(`/courses/${courseId}/notes`),
+  note: (courseId: string, lessonId: string) =>
+    request<{ note: ApiNote | null }>(`/courses/${courseId}/lessons/${lessonId}/note`),
+  saveNote: (courseId: string, lessonId: string, text: string) =>
+    request<{ note: ApiNote }>(`/courses/${courseId}/lessons/${lessonId}/note`, { method: "PUT", body: JSON.stringify({ text }) }),
+  deleteNote: (courseId: string, lessonId: string) =>
+    request<{ success: true }>(`/courses/${courseId}/lessons/${lessonId}/note`, { method: "DELETE" }),
   wishlist: () => request<{ courses: ApiCourse[] }>("/courses/wishlist/mine"),
   saveCourse: (id: string) => request<{ saved: boolean }>(`/courses/${id}/wishlist`, { method: "PUT" }),
   unsaveCourse: (id: string) => request<{ saved: boolean }>(`/courses/${id}/wishlist`, { method: "DELETE" }),

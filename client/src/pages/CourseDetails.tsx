@@ -155,6 +155,9 @@ export default function CourseDetails() {
                   {progress && progress.completed > 0 && progress.percent < 100 ? "Continue learning" : "Start learning"}
                 </Link>
               )}
+              <Link to={`/courses/${course._id}/notes`} className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
+                My notes
+              </Link>
               <Link to="/dashboard" className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
                 Go to dashboard
               </Link>

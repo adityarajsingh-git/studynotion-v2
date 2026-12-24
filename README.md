@@ -28,6 +28,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 📄 Course pages — lessons, duration, instructor, enrollment, per-lesson completion with a progress bar (also on dashboard cards)
 - 🧑‍🎓 Dashboard — profile + enrolled courses (instructors: their courses with student counts)
 - ▶️ Course player — enrolled learners (and the owner, as a preview) read lessons one by one with previous/next navigation and a done toggle
+- 📝 Lesson notes — private per-lesson notes in the player, plus a "My notes" page per course
 - ♡ Wishlist — save courses for later from the course page; the dashboard lists them with a Remove button
 - ⚙️ Account settings — edit your name and change your password (current password required)
 - 🏷️ Category management — instructors add, rename and delete the categories they created (delete blocked while courses use one)

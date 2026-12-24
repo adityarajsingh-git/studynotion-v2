@@ -49,6 +49,12 @@ secret, a paid service or an owner decision.
 - [x] Catalog can sort by rating or newest (`sort` query param, kept in the URL)
 
 ## Backlog (refreshed 2026-12-24)
+Learner experience (notes)
+- [x] Learner keeps private notes per lesson: note box under the lesson in the player (save / delete, unsaved-changes warning, load and save errors with Retry) and a `/courses/:id/notes` page listing all notes in lesson order (`GET /courses/:id/notes`, `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note`; enrolled learners only; removed with the lesson or the account)
+- [ ] Learner can unenroll from a course (keeps notes/progress for re-enrolment; instructor roster and analytics update)
+- [ ] Notes can be downloaded as a Markdown/text file from the notes page
+- [ ] Learner can search across all their notes from the dashboard
+
 Account and profile
 - [x] Account settings page (`/account`): user can edit their display name and change their password (current password required); server `PATCH /auth/me` + `PUT /auth/password`, success and error states, link in the navbar
 - [x] User can delete their account (`DELETE /auth/me`, password confirmation on `/account`); instructors whose courses have students get 409; learners are removed from rosters and their reviews deleted

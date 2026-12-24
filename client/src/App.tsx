@@ -18,6 +18,7 @@ const CourseDetails = lazy(() => import("./pages/CourseDetails"));
 const Player = lazy(() => import("./pages/Player"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Certificate = lazy(() => import("./pages/Certificate"));
+const Notes = lazy(() => import("./pages/Notes"));
 const Account = lazy(() => import("./pages/Account"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const Categories = lazy(() => import("./pages/Categories"));
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="/courses/:id" element={<CourseDetails />} />
           <Route path="/courses/:id/learn" element={<ProtectedRoute><Player /></ProtectedRoute>} />
           <Route path="/courses/:id/learn/:lessonId" element={<ProtectedRoute><Player /></ProtectedRoute>} />
+          <Route path="/courses/:id/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
           <Route path="/courses/:id/certificate" element={<ProtectedRoute><Certificate /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />

@@ -4,6 +4,7 @@ import { Category } from "../models/Category";
 import { Course, ICourse, ILesson } from "../models/Course";
 import { User } from "../models/User";
 import { Review } from "../models/Review";
+import { Note } from "../models/Note";
 
 // User-supplied search text is fed into a MongoDB $regex below. Escaping the
 // regex metacharacters turns the input into a literal substring match — this
@@ -393,6 +394,7 @@ export async function deleteLesson(req: Request, res: Response) {
 
   course.lessons.splice(index, 1);
   await course.save();
+  await Note.deleteMany({ lesson: req.params.lessonId }); // notes on a removed lesson are unreachable
   res.json({ success: true, lessons: course.lessons });
 }
 
@@ -465,7 +467,7 @@ export async function enroll(req: Request, res: Response) {
  * the caller isn't enrolled in is a 403 — it is visible in the public catalog,
  * so there is nothing to hide.
  */
-async function enrolledCourseOr(req: Request, res: Response): Promise<ICourse | null> {
+export async function enrolledCourseOr(req: Request, res: Response): Promise<ICourse | null> {
   const course = Types.ObjectId.isValid(req.params.id) ? await Course.findById(req.params.id) : null;
   if (!course || course.status !== "published") {
     res.status(404).json({ success: false, message: "Course not found" });

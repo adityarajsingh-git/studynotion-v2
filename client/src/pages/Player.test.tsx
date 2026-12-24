@@ -31,6 +31,7 @@ describe("Player", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "note").mockResolvedValue({ note: null });
     vi.spyOn(api, "progress").mockResolvedValue(progress(["l1"]));
     vi.spyOn(api, "lesson").mockImplementation(async (_c, lid) => ({
       lesson: { ...course.lessons.find((l) => l._id === lid)!, content: `Body of ${lid}` },
@@ -130,5 +131,52 @@ describe("Player", () => {
     const { router } = renderPlayer("/courses/c1/learn");
     expect(await screen.findByRole("heading", { name: "Context" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/courses/c1/learn/l3");
+  });
+
+  it("loads, saves and deletes the learner's private note", async () => {
+    vi.spyOn(api, "note").mockResolvedValue({ note: { lessonId: "l2", text: "old", updatedAt: "2026-12-01T00:00:00Z" } });
+    const save = vi.spyOn(api, "saveNote").mockResolvedValue({ note: { lessonId: "l2", text: "new", updatedAt: "2026-12-02T00:00:00Z" } });
+    const del = vi.spyOn(api, "deleteNote").mockResolvedValue({ success: true });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderPlayer("/courses/c1/learn/l2");
+    const box = await screen.findByLabelText("Note for this lesson");
+    expect(box).toHaveValue("old");
+    expect(screen.getByRole("button", { name: "Save note" })).toBeDisabled(); // not dirty yet
+    await userEvent.clear(box);
+    await userEvent.type(box, "new");
+    await userEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(save).toHaveBeenCalledWith("c1", "l2", "new");
+    expect(await screen.findByText("Note saved.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(del).toHaveBeenCalledWith("c1", "l2");
+    await vi.waitFor(() => expect(box).toHaveValue(""));
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("shows a save error and keeps the typed text", async () => {
+    vi.spyOn(api, "saveNote").mockRejectedValue(new Error("Network down"));
+    renderPlayer("/courses/c1/learn/l2");
+    const box = await screen.findByLabelText("Note for this lesson");
+    await userEvent.type(box, "draft");
+    await userEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
+    expect(box).toHaveValue("draft");
+  });
+
+  it("offers Retry when the note fails to load", async () => {
+    const spy = vi.spyOn(api, "note").mockRejectedValueOnce(new Error("Boom"));
+    renderPlayer("/courses/c1/learn/l2");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Boom");
+    spy.mockResolvedValue({ note: null });
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByLabelText("Note for this lesson")).toBeInTheDocument();
+  });
+
+  it("hides notes when the viewer is the course owner (progress unavailable)", async () => {
+    vi.spyOn(api, "progress").mockRejectedValue(new Error("403"));
+    renderPlayer("/courses/c1/learn/l2");
+    await screen.findByRole("heading", { name: "Hooks" });
+    expect(screen.queryByLabelText("Note for this lesson")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My notes" })).not.toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { api, ApiCourse, ApiLesson, Progress } from "../lib/api";
 import { formatDuration } from "../lib/format";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import LessonNote from "../components/LessonNote";
 import { RootState } from "../store/store";
 
 /**
@@ -131,6 +132,7 @@ export default function Player() {
         {progress && (
           <p className="mt-3 text-sm">{progress.completed} of {progress.total} done · {progress.percent}%</p>
         )}
+        {progress && <Link to={`/courses/${course._id}/notes`} className="mt-1 inline-block text-sm text-cream hover:text-amber">My notes</Link>}
         <nav aria-label="Lessons" className="mt-3">
           <ol className="space-y-1">
             {lessons.map((l, i) => (
@@ -174,6 +176,7 @@ export default function Player() {
                 {done ? "✓ Completed — undo" : "Mark as done"}
               </button>
             )}
+            {progress && <LessonNote key={lessonId} courseId={course._id} lessonId={lessonId} />}
             {isOwner && <p className="mt-6 text-sm">Previewing as the instructor — progress isn't tracked.</p>}
             {toggleErr && <p role="alert" className="mt-2 text-sm text-amber">{toggleErr}</p>}
           </>

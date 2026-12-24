@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { User, IUser } from "../models/User";
 import { Course } from "../models/Course";
 import { Review } from "../models/Review";
+import { Note } from "../models/Note";
 import { signToken } from "../utils/jwt";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -136,6 +137,7 @@ export async function deleteMe(req: Request, res: Response) {
   const ownedIds = owned.map((c) => c._id);
   await Course.deleteMany({ _id: { $in: ownedIds } });
   await Review.deleteMany({ $or: [{ course: { $in: ownedIds } }, { user: user._id }] });
+  await Note.deleteMany({ user: user._id });
   await Course.updateMany({ students: user._id }, { $pull: { students: user._id } });
   await user.deleteOne();
   return res.json({ success: true, message: "Account deleted" });
