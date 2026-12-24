@@ -65,6 +65,24 @@ Account and reliability
 Docs and quality
 - [ ] README feature list and API table cover wishlist, notes, analytics, certificates, account endpoints
 
+## Next slices (refreshed 2026-12-24, night)
+Instructor tools
+- [ ] Instructor review inbox: `/instructor/reviews` lists reviews across all their courses (newest first, paged), filter "Needs reply", reply / edit / remove inline, empty / error + Retry states; backed by `GET /courses/reviews/inbox`; linked from the dashboard
+- [ ] Roster and analytics can be exported as CSV (client-side; formula-injection-safe cells, UTF-8 BOM for Excel)
+- [ ] Dashboard overview strip for instructors: total students, average rating, unreplied reviews, published vs draft
+- [ ] Bulk publish / unpublish from the instructor dashboard (select cards, one action, per-course result summary)
+
+Learner experience
+- [ ] Catalog "Recently viewed" / continue-learning strip on the landing page for signed-in learners
+- [ ] Course page lists "More from this instructor" (published courses only)
+
+Reliability
+- [ ] Top-level error boundary: a render crash shows a friendly "Something went wrong" page with Reload, instead of a blank screen
+- [ ] Backfill script so legacy enrolments and completions get dates (see Backlog)
+
+Docs and quality
+- [ ] README API table and feature list cover reviews, wishlist, notes, analytics, certificates, account endpoints
+
 ## Backlog (refreshed 2026-12-24)
 Learner experience (notes)
 - [x] Learner keeps private notes per lesson: note box under the lesson in the player (save / delete, unsaved-changes warning, load and save errors with Retry) and a `/courses/:id/notes` page listing all notes in lesson order (`GET /courses/:id/notes`, `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note`; enrolled learners only; removed with the lesson or the account)
