@@ -30,6 +30,7 @@ describe("CourseDetails", () => {
   // Reviews load independently of the course; default to "none yet" so the
   // other tests don't hit the network. Reviews has its own tests.
   beforeEach(() => {
+    localStorage.setItem("sn2_token", "t"); // signed-in tests: refreshUser ignores results without a session
     vi.spyOn(api, "reviews").mockResolvedValue({ average: 0, count: 0, reviews: [], mine: null });
     vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] });
   });

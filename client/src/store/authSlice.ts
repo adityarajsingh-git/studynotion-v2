@@ -36,21 +36,29 @@ export const signup = createAsyncThunk(
   }
 );
 
+/** Per-user localStorage keys (last-viewed lesson) must not outlive the session. */
+function clearUserKeys() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("sn2_last_")) localStorage.removeItem(k);
+  } catch { /* storage unavailable */ }
+}
+
 const slice = createSlice({
   name: "auth",
   initialState,
   reducers: {
     /** Replaces the session user with a fresh server copy (e.g. after a profile edit). */
     userUpdated(state, a: PayloadAction<ApiUser>) { state.user = a.payload; },
-    logout(state) { setToken(null); state.user = null; },
+    logout(state) { setToken(null); clearUserKeys(); state.user = null; },
     // Login and Signup share one error field — each clears it on mount so a
     // failure on one form doesn't surface on the other.
     clearAuthError(state) { state.error = null; state.status = "idle"; },
   },
   extraReducers(b) {
-    b.addCase(bootSession.fulfilled, (s, a) => { s.user = a.payload; s.booted = true; });
+    // Logout clears the token; a fetch that was already in flight must not sign the user back in.
+    b.addCase(bootSession.fulfilled, (s, a) => { s.user = getToken() ? a.payload : null; s.booted = true; });
     b.addCase(bootSession.rejected, (s) => { s.booted = true; });
-    b.addCase(refreshUser.fulfilled, (s, a: PayloadAction<ApiUser>) => { s.user = a.payload; });
+    b.addCase(refreshUser.fulfilled, (s, a: PayloadAction<ApiUser>) => { if (getToken()) s.user = a.payload; });
     for (const t of [login, signup]) {
       b.addCase(t.pending, (s) => { s.status = "loading"; s.error = null; });
       b.addCase(t.fulfilled, (s, a: PayloadAction<ApiUser>) => { s.status = "idle"; s.user = a.payload; });

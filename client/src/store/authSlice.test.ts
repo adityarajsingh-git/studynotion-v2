@@ -81,6 +81,7 @@ describe("authSlice", () => {
       });
       vi.spyOn(api, "me").mockResolvedValue({ user: enrolled });
 
+      localStorage.setItem("sn2_token", "jwt-123");
       const store = makeStore({ user: aUser() });
       expect(store.getState().auth.user?.enrolledCourses).toHaveLength(0);
 
@@ -156,6 +157,51 @@ describe("authSlice", () => {
 
       expect(store.getState().auth.user).toBeNull();
       expect(localStorage.getItem("sn2_token")).toBeNull();
+    });
+  });
+
+  // Logout must leave nothing behind, including requests already in flight.
+  describe("logout", () => {
+    it("removes the token and per-user last-lesson keys, keeps unrelated keys", () => {
+      localStorage.setItem("sn2_token", "t");
+      localStorage.setItem("sn2_last_u1_c1", "l1");
+      localStorage.setItem("other", "keep");
+      const store = makeStore({ user: aUser() });
+
+      store.dispatch(logout());
+
+      expect(store.getState().auth.user).toBeNull();
+      expect(localStorage.getItem("sn2_token")).toBeNull();
+      expect(localStorage.getItem("sn2_last_u1_c1")).toBeNull();
+      expect(localStorage.getItem("other")).toBe("keep");
+    });
+
+    it("ignores a refresh that resolves after logout", async () => {
+      localStorage.setItem("sn2_token", "t");
+      let release: (v: { user: ReturnType<typeof aUser> }) => void = () => {};
+      vi.spyOn(api, "me").mockReturnValue(new Promise((r) => { release = r; }));
+      const store = makeStore({ user: aUser() });
+
+      const pending = store.dispatch(refreshUser());
+      store.dispatch(logout());
+      release({ user: aUser() });
+      await pending;
+
+      expect(store.getState().auth.user).toBeNull();
+    });
+
+    it("ignores a boot that resolves after logout", async () => {
+      localStorage.setItem("sn2_token", "t");
+      let release: (v: { user: ReturnType<typeof aUser> }) => void = () => {};
+      vi.spyOn(api, "me").mockReturnValue(new Promise((r) => { release = r; }));
+      const store = makeStore();
+
+      const pending = store.dispatch(bootSession());
+      store.dispatch(logout());
+      release({ user: aUser() });
+      await pending;
+
+      expect(store.getState().auth).toMatchObject({ user: null, booted: true });
     });
   });
 });

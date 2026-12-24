@@ -40,7 +40,7 @@ secret, a paid service or an owner decision.
 - [x] Server rejects an instructor enrolling in their own course (409) so the rule holds beyond the UI
 - [x] Catalog pagination (server `page`/`limit` + "Load more")
 - [x] Catalog page number survives a reload / back navigation (filters + loaded pages in the URL query)
-- [ ] Logout confirms nothing but clears course-form drafts / in-flight state (audit for stale user data after logout)
+- [x] Logout confirms nothing but clears course-form drafts / in-flight state (audit for stale user data after logout; done with the item under "Account and reliability")
 
 - [x] Catalog cards show the average rating (batch summary on the list endpoint)
 - [x] Review list pagination / "Show more" (server `page`/`limit`, default 10)
@@ -59,7 +59,7 @@ Instructor tools
 - [x] Instructor can duplicate a course as a draft (`POST /courses/:id/duplicate`; lessons + content copied, no students or reviews; "Duplicate" on dashboard cards opens the copy in the editor; failures show an alert)
 
 Account and reliability
-- [ ] After logout (and account deletion) no per-user client state lingers: wishlist/progress caches, last-viewed lesson keys, in-flight requests are cleared or ignored (audit, with tests)
+- [x] After logout (and account deletion) no per-user client state lingers: wishlist/progress caches, last-viewed lesson keys, in-flight requests are cleared or ignored (audit, with tests)
 - [ ] Learner can reset a forgotten password via a one-time token flow (owner — needs an email provider) (owner)
 
 Docs and quality
