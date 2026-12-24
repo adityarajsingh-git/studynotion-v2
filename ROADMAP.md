@@ -67,7 +67,7 @@ Docs and quality
 
 ## Next slices (refreshed 2026-12-24, night)
 Instructor tools
-- [ ] Instructor review inbox: `/instructor/reviews` lists reviews across all their courses (newest first, paged), filter "Needs reply", reply / edit / remove inline, empty / error + Retry states; backed by `GET /courses/reviews/inbox`; linked from the dashboard
+- [x] Instructor review inbox: `/instructor/reviews` lists reviews across all their courses (newest first, paged), filter "Needs reply", reply / edit / remove inline, empty / error + Retry states; backed by `GET /courses/reviews/inbox`; linked from the dashboard
 - [ ] Roster and analytics can be exported as CSV (client-side; formula-injection-safe cells, UTF-8 BOM for Excel)
 - [ ] Dashboard overview strip for instructors: total students, average rating, unreplied reviews, published vs draft
 - [ ] Bulk publish / unpublish from the instructor dashboard (select cards, one action, per-course result summary)

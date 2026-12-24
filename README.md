@@ -36,6 +36,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 🧑‍🏫 Course builder — instructors create/edit courses, manage and reorder lessons, publish or unpublish
 - 💬 Review replies — the course owner can answer each review once; the reply shows publicly under it
 - 📑 Duplicate course — instructors copy a course (lessons included) into a new draft from the dashboard
+- 📬 Review inbox — instructors see reviews across all their published courses, filter the ones without a reply and answer inline
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
 - 👥 Student roster — per course: name, enrolment date, progress and completion date (no emails), with name search, sorting and paging
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
@@ -112,8 +113,8 @@ comma-separated, no spaces around commas:
 ## Tests
 
 ```bash
-cd server && npm test     # 192 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 241 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 207 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 260 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the

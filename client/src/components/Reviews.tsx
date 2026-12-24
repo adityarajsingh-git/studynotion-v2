@@ -4,7 +4,7 @@ import { api, ApiReview, ReviewList } from "../lib/api";
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 
 /** Owner-only controls under one review: write / edit / remove the single instructor reply. */
-function ReplyBox({ courseId, review, onChange }: { courseId: string; review: ApiReview; onChange: (r: ApiReview) => void }) {
+export function ReplyBox({ courseId, review, onChange }: { courseId: string; review: ApiReview; onChange: (r: ApiReview) => void }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(review.reply?.text ?? "");
   const [busy, setBusy] = useState(false);

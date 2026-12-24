@@ -67,6 +67,8 @@ export interface ApiReview {
   _id: string; rating: number; comment: string; createdAt: string; user: { _id: string; name: string };
   reply?: { text: string; at: string } | null;
 }
+export interface InboxReview extends ApiReview { course: { _id: string; title: string } }
+export interface ReviewInbox { reviews: InboxReview[]; page: number; total: number; needsReply: number; hasMore: boolean }
 /** Rating summary comes with every reviews response; `mine` is the caller's own review. */
 export interface ReviewSummary { average: number; count: number }
 export interface ReviewList extends ReviewSummary { reviews: ApiReview[]; mine: ApiReview | null; page?: number; hasMore?: boolean }
@@ -171,6 +173,12 @@ export const api = {
   reviews: (id: string, page = 1) => request<ReviewList>(`/courses/${id}/reviews${page > 1 ? `?page=${page}` : ""}`),
   saveReview: (id: string, body: { rating: number; comment: string }) =>
     request<ReviewSummary & { review: ApiReview }>(`/courses/${id}/reviews`, { method: "PUT", body: JSON.stringify(body) }),
+  reviewInbox: (o: { needsReply?: boolean; page?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (o.needsReply) qs.set("filter", "needs-reply");
+    if (o.page && o.page > 1) qs.set("page", String(o.page));
+    return request<ReviewInbox>(`/courses/reviews/inbox${qs.size ? `?${qs}` : ""}`);
+  },
   replyToReview: (id: string, reviewId: string, text: string) =>
     request<{ review: ApiReview }>(`/courses/${id}/reviews/${reviewId}/reply`, { method: "PUT", body: JSON.stringify({ text }) }),
   deleteReply: (id: string, reviewId: string) =>

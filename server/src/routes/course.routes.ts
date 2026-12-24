@@ -5,7 +5,7 @@ import {
   getProgress, setLessonCompletion, getMyProgress, getLesson,
   getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
-import { listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
+import { reviewInbox, listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -18,6 +18,7 @@ r.get("/mine", requireAuth, requireRole("instructor"), asyncHandler(getMyCourses
 // Two path segments, so "/:id" can't swallow it, but keep it with the other fixed paths.
 r.get("/progress/mine", requireAuth, asyncHandler(getMyProgress));
 r.get("/wishlist/mine", requireAuth, asyncHandler(getWishlist));
+r.get("/reviews/inbox", requireAuth, requireRole("instructor"), asyncHandler(reviewInbox));
 r.get("/:id", optionalAuth, asyncHandler(getCourse));
 r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
 // Role gate first (any instructor), then the controller's ownership check

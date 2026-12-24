@@ -123,3 +123,30 @@ export async function deleteReply(req: Request, res: Response) {
   if (!review) return res.status(404).json({ success: false, message: "Review not found" });
   res.json({ success: true, review: serialize(review) });
 }
+
+/**
+ * Instructor inbox: reviews across all of the caller's published courses, newest first.
+ * `filter=needs-reply` keeps only reviews with no reply yet. `needsReply` is the unfiltered
+ * unreplied count so the UI can show it next to the filter.
+ */
+export async function reviewInbox(req: Request, res: Response) {
+  const page = positiveInt(req.query.page) ?? 1;
+  const limit = Math.min(positiveInt(req.query.limit) ?? DEFAULT_LIMIT, MAX_LIMIT);
+  const filter = req.query.filter;
+  if (Number.isNaN(page) || Number.isNaN(limit) || (filter !== undefined && filter !== "" && filter !== "needs-reply"))
+    return res.status(400).json({ success: false, message: "Invalid page, limit or filter" });
+  const courses = await Course.find({ instructor: req.user!.id, status: "published" }).select("title");
+  const titles = new Map(courses.map((c) => [String(c._id), c.title]));
+  const base = { course: { $in: courses.map((c) => c._id) } };
+  const match = filter === "needs-reply" ? { ...base, "reply.text": { $exists: false } } : base;
+  const [total, needsReply, rows] = await Promise.all([
+    Review.countDocuments(match),
+    Review.countDocuments({ ...base, "reply.text": { $exists: false } }),
+    Review.find(match).sort({ updatedAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).populate("user", "name"),
+  ]);
+  res.json({
+    success: true,
+    reviews: rows.map((r) => ({ ...serialize(r), course: { _id: r.course, title: titles.get(String(r.course)) ?? "" } })),
+    page, limit, total, needsReply, hasMore: page * limit < total,
+  });
+}

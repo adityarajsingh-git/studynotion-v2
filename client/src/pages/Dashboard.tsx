@@ -54,6 +54,9 @@ function InstructorCourses() {
       <div className="mt-10 flex items-center justify-between">
         <h2 className="text-xl font-bold text-cream">Your courses</h2>
         <div className="flex items-center gap-4">
+          <Link to="/instructor/reviews" className="text-sm text-amber hover:underline">
+            Reviews
+          </Link>
           <Link to="/instructor/categories" className="text-sm text-amber hover:underline">
             Manage categories
           </Link>
