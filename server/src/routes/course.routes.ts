@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
-  duplicateCourse, getOverview, addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
+  duplicateCourse, bulkSetStatus, getOverview, addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
   getProgress, setLessonCompletion, getMyProgress, getLesson,
   getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
@@ -24,6 +24,8 @@ r.get("/:id", optionalAuth, asyncHandler(getCourse));
 r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
 // Role gate first (any instructor), then the controller's ownership check
 // narrows it to THIS course's instructor — role alone is not authorization.
+// Two segments, so "/:id" cannot capture it; kept with the other fixed paths.
+r.patch("/bulk/status", requireAuth, requireRole("instructor"), asyncHandler(bulkSetStatus));
 r.patch("/:id", requireAuth, requireRole("instructor"), asyncHandler(updateCourse));
 r.delete("/:id", requireAuth, requireRole("instructor"), asyncHandler(deleteCourse));
 r.post("/:id/duplicate", requireAuth, requireRole("instructor"), asyncHandler(duplicateCourse));

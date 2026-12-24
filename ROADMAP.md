@@ -69,9 +69,9 @@ Docs and quality
 Instructor tools
 - [x] Instructor review inbox: `/instructor/reviews` lists reviews across all their courses (newest first, paged), filter "Needs reply", reply / edit / remove inline, empty / error + Retry states; backed by `GET /courses/reviews/inbox`; linked from the dashboard
 - [x] Roster can be exported as CSV (client-side, all pages of the current search + sort; formula-injection-safe cells, UTF-8 BOM for Excel)
-- [ ] Analytics can be exported as CSV (reuses `lib/csv.ts`)
+- [x] Analytics can be exported as CSV (reuses `lib/csv.ts`; one sheet with summary, lesson, daily and rating sections)
 - [x] Dashboard overview strip for instructors: distinct students, average rating, unreplied reviews, published vs draft (`GET /courses/overview/mine`; own Retry, hidden with no courses)
-- [ ] Bulk publish / unpublish from the instructor dashboard (select cards, one action, per-course result summary)
+- [x] Bulk publish / unpublish from the instructor dashboard (select cards, one action, per-course result summary; `PATCH /courses/bulk/status`, max 50 ids)
 
 Learner experience
 - [ ] Catalog "Recently viewed" / continue-learning strip on the landing page for signed-in learners

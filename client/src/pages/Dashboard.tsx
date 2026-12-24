@@ -18,7 +18,7 @@ function StatusBadge({ status }: { status: ApiCourse["status"] }) {
 
 /** At-a-glance numbers above the course grid. Secondary to the grid: if the
  * call fails the grid still renders and this shows a small Retry. */
-function OverviewStrip() {
+function OverviewStrip({ refresh }: { refresh: number }) {
   const [data, setData] = useState<InstructorOverview | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -30,7 +30,7 @@ function OverviewStrip() {
       .then((r) => { if (!stale) setData(r.overview); })
       .catch(() => { if (!stale) setFailed(true); });
     return () => { stale = true; };
-  }, [attempt]);
+  }, [attempt, refresh]);
 
   if (failed)
     return (
@@ -88,6 +88,11 @@ function InstructorCourses() {
   const [attempt, setAttempt] = useState(0);
   const [duplicating, setDuplicating] = useState<string | null>(null);
   const [dupError, setDupError] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMsg, setBulkMsg] = useState<{ ok: string; failed: string[] } | null>(null);
+  const [bulkErr, setBulkErr] = useState("");
+  const [overviewKey, setOverviewKey] = useState(0);
   const navigate = useNavigate();
 
   /** The copy is a private draft, so land the instructor straight in its editor. */
@@ -100,6 +105,33 @@ function InstructorCourses() {
     } catch (e) {
       setDupError(`Couldn't duplicate "${c.title}": ${(e as Error).message}`);
       setDuplicating(null);
+    }
+  }
+
+  function toggle(id: string) {
+    setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+
+  /** Applies the server's per-course results to the list; failed ones stay selected so the
+   * instructor can see which to retry. A request-level failure changes nothing. */
+  async function bulk(status: "draft" | "published") {
+    if (!courses) return;
+    setBulkBusy(true); setBulkErr(""); setBulkMsg(null);
+    try {
+      const { results } = await api.bulkSetStatus([...selected], status);
+      const done = new Set(results.filter((r) => r.ok).map((r) => r.id));
+      setCourses((cs) => cs && cs.map((c) => (done.has(c._id) ? { ...c, status } : c)));
+      const title = (id: string) => courses.find((c) => c._id === id)?.title ?? id;
+      setBulkMsg({
+        ok: done.size ? `${status === "published" ? "Published" : "Unpublished"} ${done.size} ${done.size === 1 ? "course" : "courses"}.` : "",
+        failed: results.filter((r) => !r.ok).map((r) => `${title(r.id)}: ${r.message}`),
+      });
+      setSelected(new Set(results.filter((r) => !r.ok).map((r) => r.id)));
+      setOverviewKey((n) => n + 1);
+    } catch (e) {
+      setBulkErr(`Couldn't update the selected courses: ${(e as Error).message}`);
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -132,7 +164,7 @@ function InstructorCourses() {
         </div>
       </div>
 
-      <OverviewStrip />
+      <OverviewStrip refresh={overviewKey} />
 
       {error ? (
         <div className="mt-3">
@@ -157,19 +189,48 @@ function InstructorCourses() {
       ) : (
         <>
         {dupError && <p role="alert" className="mt-3 text-sm text-red-400">{dupError}</p>}
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {bulkErr && <p role="alert" className="mt-3 text-sm text-red-400">{bulkErr}</p>}
+        {bulkMsg && (
+          <div role="status" className="mt-3 text-sm">
+            {bulkMsg.ok && <p className="text-cream">{bulkMsg.ok}</p>}
+            {bulkMsg.failed.length > 0 && (
+              <ul className="text-red-400">{bulkMsg.failed.map((f) => <li key={f}>{f}</li>)}</ul>
+            )}
+          </div>
+        )}
+        <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
+          <label className="flex items-center gap-2 text-cream">
+            <input type="checkbox" checked={selected.size === courses.length}
+              onChange={(e) => setSelected(e.target.checked ? new Set(courses.map((c) => c._id)) : new Set())} />
+            Select all
+          </label>
+          <span aria-live="polite" className="text-muted">{selected.size} selected</span>
+          <button onClick={() => bulk("published")} disabled={selected.size === 0 || bulkBusy}
+            className="rounded-xl bg-amber px-3 py-1.5 font-semibold text-ink hover:bg-amber/90 disabled:opacity-50">
+            Publish
+          </button>
+          <button onClick={() => bulk("draft")} disabled={selected.size === 0 || bulkBusy}
+            className="rounded-xl border border-edge px-3 py-1.5 font-semibold text-cream hover:border-amber disabled:opacity-50">
+            Unpublish
+          </button>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((c) => (
             <div key={c._id} className="rounded-2xl border border-edge bg-panel p-5">
               <div className="mb-3 h-2 rounded-full" style={{ background: c.thumbnailColor }} />
               <div className="flex items-start justify-between gap-2">
-                {/* Drafts have no public page (404 for non-owners), so only published titles link. */}
-                {c.status === "published" ? (
-                  <Link to={`/courses/${c._id}`} className="font-semibold text-cream hover:text-amber hover:underline">
-                    {c.title}
-                  </Link>
-                ) : (
-                  <div className="font-semibold text-cream">{c.title}</div>
-                )}
+                <div className="flex items-start gap-2">
+                  <input type="checkbox" checked={selected.has(c._id)} onChange={() => toggle(c._id)}
+                  aria-label={`Select ${c.title}`} className="mt-1" />
+                  {/* Drafts have no public page (404 for non-owners), so only published titles link. */}
+                  {c.status === "published" ? (
+                    <Link to={`/courses/${c._id}`} className="font-semibold text-cream hover:text-amber hover:underline">
+                      {c.title}
+                    </Link>
+                  ) : (
+                    <div className="font-semibold text-cream">{c.title}</div>
+                  )}
+                </div>
                 <StatusBadge status={c.status} />
               </div>
               <div className="mt-2 flex items-center justify-between text-sm">

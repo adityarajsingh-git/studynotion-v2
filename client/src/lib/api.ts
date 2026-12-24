@@ -215,6 +215,9 @@ export const api = {
     request<{ course: ApiCourse }>(`/courses/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   duplicateCourse: (id: string) =>
     request<{ course: ApiCourse }>(`/courses/${id}/duplicate`, { method: "POST" }),
+  bulkSetStatus: (ids: string[], status: "draft" | "published") =>
+    request<{ results: { id: string; ok: boolean; status?: string; message?: string }[] }>(
+      "/courses/bulk/status", { method: "PATCH", body: JSON.stringify({ ids, status }) }),
   deleteCourse: (id: string) =>
     request<{ message: string }>(`/courses/${id}`, { method: "DELETE" }),
   addLesson: (courseId: string, data: LessonPayload) =>

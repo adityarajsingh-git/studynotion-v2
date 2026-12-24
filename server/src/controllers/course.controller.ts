@@ -323,6 +323,38 @@ export async function updateCourse(req: Request, res: Response) {
   res.json({ success: true, course: serializeCourse(course) });
 }
 
+const BULK_STATUS_MAX = 50;
+
+/**
+ * Publish or unpublish several own courses in one call. Each id is judged on
+ * its own (never all-or-nothing) and the response lists a per-course result,
+ * so the dashboard can say exactly which ones failed. Ownership reuses
+ * ownershipDenial, so a rival's draft looks like a missing id and a rival's
+ * published course says 403 — same disclosure rules as updateCourse.
+ */
+export async function bulkSetStatus(req: Request, res: Response) {
+  const { ids, status } = req.body ?? {};
+  if (status !== "draft" && status !== "published")
+    return res.status(400).json({ success: false, message: 'status must be "draft" or "published"' });
+  if (!Array.isArray(ids) || ids.length === 0 || ids.some((i) => typeof i !== "string"))
+    return res.status(400).json({ success: false, message: "ids must be a non-empty array of course ids" });
+  const unique = [...new Set(ids as string[])];
+  if (unique.length > BULK_STATUS_MAX)
+    return res.status(400).json({ success: false, message: `At most ${BULK_STATUS_MAX} courses at a time` });
+
+  const results: { id: string; ok: boolean; status?: string; message?: string }[] = [];
+  for (const id of unique) {
+    const course = Types.ObjectId.isValid(id) ? await Course.findById(id) : null;
+    const denial = course ? ownershipDenial(course, req.user!.id) : 404;
+    if (!course || denial === 404) { results.push({ id, ok: false, message: "Course not found" }); continue; }
+    if (denial === 403) { results.push({ id, ok: false, message: "You do not own this course" }); continue; }
+    course.status = status;
+    await course.save();
+    results.push({ id, ok: true, status });
+  }
+  res.json({ success: true, results });
+}
+
 export async function deleteCourse(req: Request, res: Response) {
   if (!Types.ObjectId.isValid(req.params.id))
     return res.status(404).json({ success: false, message: "Course not found" });

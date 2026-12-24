@@ -39,6 +39,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 📬 Review inbox — instructors see reviews across all their published courses, filter the ones without a reply and answer inline
 - 🧮 Instructor overview — dashboard strip with distinct students, average rating, reviews awaiting a reply and published/draft counts
 - 📤 Roster CSV export — download the (filtered) student list; cells are formula-injection-safe
+- ☑️ Bulk publish / unpublish — select dashboard cards, one action, per-course result summary (`PATCH /courses/bulk/status`); analytics page exports a CSV
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
 - 👥 Student roster — per course: name, enrolment date, progress and completion date (no emails), with name search, sorting and paging
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
@@ -115,8 +116,8 @@ comma-separated, no spaces around commas:
 ## Tests
 
 ```bash
-cd server && npm test     # 207 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 260 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 213 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 275 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the

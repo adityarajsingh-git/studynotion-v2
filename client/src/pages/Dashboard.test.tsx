@@ -202,6 +202,41 @@ describe("Dashboard — instructor view", () => {
     expect(screen.getByRole("button", { name: "Duplicate MongoDB Modelling" })).toBeEnabled();
   });
 
+  it("bulk publish updates the selected cards and reports per-course failures", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    const spy = vi.spyOn(api, "bulkSetStatus").mockResolvedValue({
+      results: [{ id: "c2", ok: true, status: "published" }, { id: "c1", ok: false, message: "Course not found" }],
+    });
+    renderAs(instructor);
+
+    const publish = await screen.findByRole("button", { name: "Publish" });
+    expect(publish).toBeDisabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    await userEvent.click(publish);
+
+    expect(spy).toHaveBeenCalledWith(["c1", "c2"], "published");
+    expect(await screen.findByText("Published 1 course.")).toBeInTheDocument();
+    expect(screen.getByText("React from Zero: Course not found")).toBeInTheDocument();
+    // the successful draft is now a link; the failed one stays selected
+    expect(screen.getByRole("link", { name: "MongoDB Modelling" })).toBeInTheDocument();
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select React from Zero" })).toBeChecked();
+  });
+
+  it("bulk action failure shows an alert and keeps the selection", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    vi.spyOn(api, "bulkSetStatus").mockRejectedValue(new Error("offline"));
+    renderAs(instructor);
+
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Select React from Zero" }));
+    await userEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't update the selected courses: offline/);
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unpublish" })).toBeEnabled();
+  });
+
   // The create flow must be reachable straight from the dashboard.
   it("always offers a New course button", async () => {
     vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });

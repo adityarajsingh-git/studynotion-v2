@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { api, CourseAnalytics } from "../lib/api";
 import Analytics from "./Analytics";
+import * as exporter from "../lib/notesExport";
 import { aUser, makeStore, renderWithProviders } from "../test/utils";
 
 afterEach(() => vi.restoreAllMocks());
@@ -20,6 +21,20 @@ const data = (o: Partial<CourseAnalytics> = {}): CourseAnalytics => ({
 });
 
 describe("Analytics page", () => {
+  it("exports the shown numbers as CSV without refetching", async () => {
+    const spy = vi.spyOn(api, "analytics").mockResolvedValue({ analytics: data() });
+    const dl = vi.spyOn(exporter, "downloadText").mockImplementation(() => {});
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Export CSV" }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [name, text] = dl.mock.calls[0];
+    expect(name).toBe("analytics.csv");
+    expect(text).toContain('"Summary","Finished the course","1","25"');
+    expect(text).toContain('"Lesson completion","Hooks","1","25"');
+    expect(text).toContain('"Enrolments per day","2026-12-24","3",""');
+    expect(text).toContain('"Ratings","5 stars","1",""');
+  });
+
   it("shows tiles, lesson bars and the rating histogram", async () => {
     vi.spyOn(api, "analytics").mockResolvedValue({ analytics: data() });
     render();

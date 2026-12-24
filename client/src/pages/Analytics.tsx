@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, CourseAnalytics } from "../lib/api";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { toCsv } from "../lib/csv";
+import { downloadText } from "../lib/notesExport";
 
 function Bar({ label, percent, right }: { label: string; percent: number; right: string }) {
   return (
@@ -41,6 +43,25 @@ export default function Analytics() {
     return () => { stale = true; };
   }, [id, attempt]);
 
+  /** One sheet, three labelled sections, built from what is already on screen — no refetch. */
+  function exportCsv() {
+    if (!data) return;
+    downloadText(
+      "analytics.csv",
+      toCsv(
+        ["Section", "Item", "Value", "Percent"],
+        [
+          ["Summary", "Enrolled", data.enrolled, null],
+          ["Summary", "Finished the course", data.completed, data.completionRate],
+          ...data.lessons.map((l): (string | number | null)[] => ["Lesson completion", l.title, l.completed, l.percent]),
+          ...data.enrolments.map((d): (string | number | null)[] => ["Enrolments per day", d.date, d.count, null]),
+          ...data.reviews.histogram.map((h): (string | number | null)[] => ["Ratings", `${h.rating} stars`, h.count, null]),
+        ]
+      ),
+      "text/csv"
+    );
+  }
+
   const back = <Link to="/dashboard" className="text-sm text-cream hover:text-amber">← Back to dashboard</Link>;
 
   if (err)
@@ -65,6 +86,7 @@ export default function Analytics() {
       {back}
       <h1 className="mt-3 text-3xl font-semibold text-cream">Course analytics</h1>
       <p className="mt-1 text-sm text-muted">Counts cover currently enrolled learners.</p>
+      <button onClick={exportCsv} className="mt-2 text-sm text-amber hover:underline">Export CSV</button>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Tile label="Enrolled" value={String(data.enrolled)} />
