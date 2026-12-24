@@ -48,6 +48,23 @@ secret, a paid service or an owner decision.
 - [ ] Lesson content supports Markdown (needs a sanitizing renderer — a dependency, ask first)
 - [x] Catalog can sort by rating or newest (`sort` query param, kept in the URL)
 
+## Next slices (refreshed 2026-12-24, late)
+Learner experience
+- [ ] Learner can search across all their notes: `GET /notes?q=` and a `/notes` page (query box, results with course + lesson links and a highlighted snippet, empty / loading / error states), linked from the navbar and the dashboard
+- [ ] Notes page filters by course and sorts by last edited
+
+Instructor tools
+- [ ] Instructor student roster per course: name, enrolment date, progress and completion date, paged, no emails (`GET /courses/:id/roster`, `/instructor/courses/:id/roster`)
+- [ ] Roster filters by name and sorts by progress
+- [ ] Instructor can duplicate a course as a draft (lessons copied, no students or reviews)
+
+Account and reliability
+- [ ] After logout (and account deletion) no per-user client state lingers: wishlist/progress caches, last-viewed lesson keys, in-flight requests are cleared or ignored (audit, with tests)
+- [ ] Learner can reset a forgotten password via a one-time token flow (owner — needs an email provider) (owner)
+
+Docs and quality
+- [ ] README feature list and API table cover wishlist, notes, analytics, certificates, account endpoints
+
 ## Backlog (refreshed 2026-12-24)
 Learner experience (notes)
 - [x] Learner keeps private notes per lesson: note box under the lesson in the player (save / delete, unsaved-changes warning, load and save errors with Retry) and a `/courses/:id/notes` page listing all notes in lesson order (`GET /courses/:id/notes`, `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note`; enrolled learners only; removed with the lesson or the account)
