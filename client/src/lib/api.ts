@@ -54,6 +54,7 @@ export interface ApiCourse {
 
 /** Learner progress for one course; the server recomputes it on every call. */
 export interface ApiNote { lessonId: string; text: string; updatedAt: string }
+export type NotesSort = "newest" | "oldest" | "course";
 export interface SearchedNote extends ApiNote { courseId: string; courseTitle: string; lessonTitle: string }
 
 export interface Progress {
@@ -155,8 +156,9 @@ export const api = {
     request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
   notes: (courseId: string) =>
     request<{ notes: (ApiNote & { lessonTitle: string })[] }>(`/courses/${courseId}/notes`),
-  searchNotes: (q: string) =>
-    request<{ notes: SearchedNote[]; capped: boolean }>(`/notes?q=${encodeURIComponent(q)}`),
+  searchNotes: (q: string, course = "", sort: NotesSort = "newest") =>
+    request<{ notes: SearchedNote[]; capped: boolean; courses: { _id: string; title: string }[] }>(
+      `/notes?${new URLSearchParams({ q, course, sort })}`),
   note: (courseId: string, lessonId: string) =>
     request<{ note: ApiNote | null }>(`/courses/${courseId}/lessons/${lessonId}/note`),
   saveNote: (courseId: string, lessonId: string, text: string) =>

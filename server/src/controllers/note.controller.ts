@@ -79,32 +79,53 @@ export async function listNotes(req: Request, res: Response) {
 }
 
 const SEARCH_CAP = 100;
+const SORTS = ["newest", "oldest", "course"] as const;
 
 /**
  * Search the caller's notes across every course they are currently enrolled in
  * (published only, so each result's player link works). `q` is a
  * case-insensitive substring; empty/missing lists the most recently edited.
+ * `course` narrows to one course (an id the caller isn't enrolled in simply
+ * yields nothing); `sort` is newest (default) | oldest | course (course title,
+ * then lesson order). The response also lists the enrolled courses so the
+ * client can fill its filter without a second request.
  * ponytail: regex scan over the user's own notes (indexed by user), capped at
  * SEARCH_CAP with no paging; add a text index / paging if people write thousands.
+ * `sort=course` orders the capped set in memory, not the whole collection.
  */
 export async function searchNotes(req: Request, res: Response) {
-  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
-  if (req.query.q !== undefined && typeof req.query.q !== "string")
-    return res.status(400).json({ success: false, message: "q must be a string" });
-  if (q.length > 100) return res.status(400).json({ success: false, message: "q must be at most 100 characters" });
+  const bad = (message: string) => res.status(400).json({ success: false, message });
+  const { q: rawQ, course: rawCourse, sort: rawSort } = req.query;
+  if ([rawQ, rawCourse, rawSort].some((v) => v !== undefined && typeof v !== "string"))
+    return bad("q, course and sort must be strings");
+  const q = ((rawQ as string | undefined) ?? "").trim();
+  if (q.length > 100) return bad("q must be at most 100 characters");
+  const sort = ((rawSort as string | undefined) || "newest") as (typeof SORTS)[number];
+  if (!SORTS.includes(sort)) return bad(`sort must be one of ${SORTS.join(", ")}`);
+  const courseId = (rawCourse as string | undefined) || "";
+  if (courseId && !Types.ObjectId.isValid(courseId)) return bad("course must be a valid id");
+
   const courses = await Course.find({ students: req.user!.id, status: "published" }).select("title lessons");
   const byId = new Map(courses.map((c) => [String(c._id), c]));
+  const scope = courseId ? (byId.has(courseId) ? [courseId] : []) : [...byId.keys()];
   const notes = await Note.find({
     user: req.user!.id,
-    course: { $in: [...byId.keys()] },
+    course: { $in: scope },
     ...(q && { text: { $regex: escapeRegex(q), $options: "i" } }),
-  }).sort({ updatedAt: -1, _id: -1 }).limit(SEARCH_CAP);
+  }).sort({ updatedAt: sort === "oldest" ? 1 : -1, _id: sort === "oldest" ? 1 : -1 }).limit(SEARCH_CAP);
   const results = notes.flatMap((n) => {
     const course = byId.get(String(n.course));
-    const lesson = course?.lessons.find((l) => String(l._id) === String(n.lesson));
-    return course && lesson
-      ? [{ ...serialize(n), courseId: String(course._id), courseTitle: course.title, lessonTitle: lesson.title }]
+    const idx = course ? course.lessons.findIndex((l) => String(l._id) === String(n.lesson)) : -1;
+    return course && idx >= 0
+      ? [{ order: idx, item: { ...serialize(n), courseId: String(course._id), courseTitle: course.title, lessonTitle: course.lessons[idx].title } }]
       : [];
   });
-  res.json({ success: true, notes: results, capped: notes.length === SEARCH_CAP });
+  if (sort === "course")
+    results.sort((a, b) => a.item.courseTitle.localeCompare(b.item.courseTitle) || a.order - b.order);
+  res.json({
+    success: true,
+    notes: results.map((r) => r.item),
+    capped: notes.length === SEARCH_CAP,
+    courses: courses.map((c) => ({ _id: String(c._id), title: c.title })).sort((a, b) => a.title.localeCompare(b.title)),
+  });
 }

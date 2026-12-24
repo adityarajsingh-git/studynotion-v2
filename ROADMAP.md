@@ -51,7 +51,7 @@ secret, a paid service or an owner decision.
 ## Next slices (refreshed 2026-12-24, late)
 Learner experience
 - [x] Learner can search across all their notes: `GET /notes?q=` and a `/notes` page (debounced query box, results with course + lesson links and highlighted matches, empty / no-match / loading / error states), linked from the navbar
-- [ ] Notes page filters by course and sorts by last edited
+- [x] Notes search page filters by course and sorts by recently / oldest edited or course + lesson order (`GET /notes?course=&sort=`; response lists enrolled courses for the filter)
 
 Instructor tools
 - [x] Instructor student roster per course: name, enrolment date, progress and completion date, paged, no emails (`GET /courses/:id/roster`, `/instructor/courses/:id/roster`), linked from dashboard cards

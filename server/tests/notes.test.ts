@@ -159,4 +159,39 @@ describe("notes search", () => {
     expect((await search(s.token, "x".repeat(101))).status).toBe(400);
     expect((await request(app).get("/api/v2/notes?q[a]=1").set(auth(s.token))).status).toBe(400);
   });
+
+  it("filters by course and sorts newest / oldest / by course", async () => {
+    const a = await seed(), b = await seed();
+    await Course.updateOne({ _id: a.course._id }, { title: "Alpha" });
+    await Course.updateOne({ _id: b.course._id }, { title: "Beta" });
+    const s = await enrolled(a.course._id);
+    await request(app).post(`/api/v2/courses/${b.course._id}/enroll`).set(auth(s.token));
+    await put(s.token, b.course._id, b.ids[1], "b2");
+    await put(s.token, a.course._id, a.ids[2], "a3");
+    await put(s.token, b.course._id, b.ids[0], "b1");
+    await put(s.token, a.course._id, a.ids[0], "a1");
+    const texts = (r: { body: { notes: { text: string }[] } }) => r.body.notes.map((n) => n.text);
+    const get = (query: object) => request(app).get("/api/v2/notes").query(query).set(auth(s.token));
+    expect(texts(await get({}))).toEqual(["a1", "b1", "a3", "b2"]);
+    expect(texts(await get({ sort: "oldest" }))).toEqual(["b2", "a3", "b1", "a1"]);
+    expect(texts(await get({ sort: "course" }))).toEqual(["a1", "a3", "b1", "b2"]);
+    const only = await get({ course: String(b.course._id), sort: "course" });
+    expect(texts(only)).toEqual(["b1", "b2"]);
+    expect(only.body.courses).toEqual([
+      { _id: String(a.course._id), title: "Alpha" }, { _id: String(b.course._id), title: "Beta" },
+    ]);
+    expect(texts(await get({ course: String(b.course._id), q: "1" }))).toEqual(["b1"]);
+  });
+
+  it("returns nothing for a course the caller isn't enrolled in, and rejects bad params", async () => {
+    const a = await seed();
+    const s = await enrolled(a.course._id);
+    const other = await seed();
+    await put(s.token, a.course._id, a.ids[0], "mine");
+    const get = (query: object) => request(app).get("/api/v2/notes").query(query).set(auth(s.token));
+    expect((await get({ course: String(other.course._id) })).body.notes).toEqual([]);
+    expect((await get({ course: "nope" })).status).toBe(400);
+    expect((await get({ sort: "random" })).status).toBe(400);
+    expect((await get({ sort: ["a", "b"] })).status).toBe(400);
+  });
 });
