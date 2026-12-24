@@ -29,6 +29,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 🧑‍🎓 Dashboard — profile + enrolled courses (instructors: their courses with student counts)
 - ▶️ Course player — enrolled learners (and the owner, as a preview) read lessons one by one with previous/next navigation and a done toggle
 - 📝 Lesson notes — private per-lesson notes in the player, plus a "My notes" page per course
+- 🚪 Unenroll — leave a course; progress and notes are kept if you re-enroll. Notes download as Markdown
 - ♡ Wishlist — save courses for later from the course page; the dashboard lists them with a Remove button
 - ⚙️ Account settings — edit your name and change your password (current password required)
 - 🏷️ Category management — instructors add, rename and delete the categories they created (delete blocked while courses use one)
@@ -109,8 +110,8 @@ comma-separated, no spaces around commas:
 ## Tests
 
 ```bash
-cd server && npm test     # 163 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 216 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 187 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 237 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the

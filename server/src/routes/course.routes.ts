@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   listCourses, getMyCourses, getCourse, createCourse, updateCourse, deleteCourse,
-  addLesson, updateLesson, deleteLesson, reorderLessons, enroll,
+  addLesson, updateLesson, deleteLesson, reorderLessons, enroll, unenroll,
   getProgress, setLessonCompletion, getMyProgress, getLesson,
   getAnalytics, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
@@ -25,6 +25,7 @@ r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
 r.patch("/:id", requireAuth, requireRole("instructor"), asyncHandler(updateCourse));
 r.delete("/:id", requireAuth, requireRole("instructor"), asyncHandler(deleteCourse));
 r.post("/:id/enroll", requireAuth, asyncHandler(enroll));
+r.delete("/:id/enroll", requireAuth, asyncHandler(unenroll));
 
 // ——— Lessons (embedded subdocuments) ———
 // All four run the instructor role gate here plus the per-course ownership

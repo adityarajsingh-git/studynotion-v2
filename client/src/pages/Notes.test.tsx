@@ -41,4 +41,27 @@ describe("Notes page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText(/haven't written any notes/)).toBeInTheDocument();
   });
+
+  it("downloads the notes as a Markdown file", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: aCourse({ _id: "c1", title: "React from Zero" }) });
+    vi.spyOn(api, "notes").mockResolvedValue({
+      notes: [{ lessonId: "l2", lessonTitle: "Hooks", text: "useEffect cleans up", updatedAt: "2026-12-01T00:00:00Z" }],
+    });
+    const create = vi.fn(() => "blob:x");
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Download notes (.md)" }));
+    expect(click).toHaveBeenCalled();
+    const blob = (create.mock.calls[0] as unknown as [Blob])[0];
+    expect(await blob.text()).toBe("# React from Zero — my notes\n\n## Hooks\n\nuseEffect cleans up\n");
+  });
+
+  it("hides the download button when there are no notes", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: aCourse({ _id: "c1" }) });
+    vi.spyOn(api, "notes").mockResolvedValue({ notes: [] });
+    render();
+    await screen.findByText(/haven't written any notes/);
+    expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
+  });
 });

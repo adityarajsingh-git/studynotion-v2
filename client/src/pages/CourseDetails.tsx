@@ -15,6 +15,7 @@ export default function CourseDetails() {
   const [course, setCourse] = useState<ApiCourse | null>(null);
   const [msg, setMsg] = useState("");
   const [enrolling, setEnrolling] = useState(false);
+  const [leaving, setLeaving] = useState<"idle" | "confirm" | "busy">("idle");
   const [attempt, setAttempt] = useState(0);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [toggling, setToggling] = useState(false);
@@ -94,6 +95,19 @@ export default function CourseDetails() {
     }
   }
 
+  async function onUnenroll() {
+    setLeaving("busy");
+    try {
+      const r = await api.unenroll(course!._id);
+      setMsg(r.message);
+      await dispatch(refreshUser());
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setLeaving("idle");
+    }
+  }
+
   async function onSave() {
     setSaving(true);
     try {
@@ -161,6 +175,18 @@ export default function CourseDetails() {
               <Link to="/dashboard" className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
                 Go to dashboard
               </Link>
+              {leaving === "idle" ? (
+                <button onClick={() => setLeaving("confirm")} className="text-sm text-cream underline hover:text-amber">Unenroll</button>
+              ) : (
+                <span role="group" aria-label="Confirm unenroll" className="flex items-center gap-3 text-sm">
+                  <span>Leave this course? Your progress and notes are kept.</span>
+                  <button onClick={onUnenroll} disabled={leaving === "busy"}
+                    className="rounded-xl bg-amber px-4 py-2 font-semibold text-ink hover:bg-amber-dark disabled:opacity-60">
+                    {leaving === "busy" ? "Leaving…" : "Yes, unenroll"}
+                  </button>
+                  <button onClick={() => setLeaving("idle")} disabled={leaving === "busy"} className="text-cream hover:text-amber">Cancel</button>
+                </span>
+              )}
             </>
           : user
           ? <>

@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiNote } from "../lib/api";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { notesToMarkdown, downloadText } from "../lib/notesExport";
+
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course";
 
 type Item = ApiNote & { lessonTitle: string };
 
@@ -42,7 +45,15 @@ export default function Notes() {
         <>
           {back}
           <h1 className="mt-3 text-2xl font-bold text-cream">My notes</h1>
-          <p className="text-sm">{title}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">{title}</p>
+            {notes.length > 0 && (
+              <button onClick={() => downloadText(`${slug(title)}-notes.md`, notesToMarkdown(title, notes))}
+                className="rounded-xl border border-edge px-4 py-2 text-sm font-semibold text-cream hover:border-amber">
+                Download notes (.md)
+              </button>
+            )}
+          </div>
           {notes.length === 0 ? (
             <div className="mt-6 rounded-xl border border-edge bg-panel p-6">
               <p className="text-cream">You haven't written any notes in this course yet.</p>

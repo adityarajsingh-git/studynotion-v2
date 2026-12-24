@@ -461,6 +461,32 @@ export async function enroll(req: Request, res: Response) {
 }
 
 /**
+ * Leave a course. Membership is the only gate — a learner enrolled in a course
+ * that has since been unpublished must still be able to leave it, and the
+ * caller's own membership is the one thing they're allowed to know about.
+ * Progress, completions, notes and reviews are deliberately KEPT so re-enrolling
+ * restores them; only the roster entry, the enrolment timestamp and the
+ * dashboard link go (the timestamp, so a re-enrol doesn't leave two entries).
+ */
+export async function unenroll(req: Request, res: Response) {
+  if (!Types.ObjectId.isValid(req.params.id))
+    return res.status(404).json({ success: false, message: "Course not found" });
+  const userId = req.user!.id;
+
+  // Atomic: the filter only matches while the learner is still on the roster,
+  // so two concurrent calls can't both succeed.
+  const done = await Course.updateOne({ _id: req.params.id, students: userId }, { $pull: { students: userId } });
+  if (done.modifiedCount === 0) {
+    const exists = await Course.exists({ _id: req.params.id });
+    return res.status(exists ? 409 : 404).json({ success: false, message: exists ? "You're not enrolled in this course" : "Course not found" });
+  }
+  await User.findByIdAndUpdate(userId, {
+    $pull: { enrolledCourses: req.params.id, enrollments: { course: req.params.id } },
+  });
+  res.json({ success: true, message: "You've left the course. Your progress and notes are kept if you re-enroll." });
+}
+
+/**
  * Loads a course for a learner's progress call. Returns the course, or sends
  * the error response and returns null. Missing, malformed-id and draft all
  * give the same 404 (like `enroll`) so ids can't be probed; a published course

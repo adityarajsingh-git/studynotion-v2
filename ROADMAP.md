@@ -51,8 +51,8 @@ secret, a paid service or an owner decision.
 ## Backlog (refreshed 2026-12-24)
 Learner experience (notes)
 - [x] Learner keeps private notes per lesson: note box under the lesson in the player (save / delete, unsaved-changes warning, load and save errors with Retry) and a `/courses/:id/notes` page listing all notes in lesson order (`GET /courses/:id/notes`, `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note`; enrolled learners only; removed with the lesson or the account)
-- [ ] Learner can unenroll from a course (keeps notes/progress for re-enrolment; instructor roster and analytics update)
-- [ ] Notes can be downloaded as a Markdown/text file from the notes page
+- [x] Learner can unenroll from a course (`DELETE /courses/:id/enroll`; inline confirm on the course page; keeps notes/progress for re-enrolment; roster and analytics update)
+- [x] Notes can be downloaded as a Markdown file from the notes page (client-side, no endpoint)
 - [ ] Learner can search across all their notes from the dashboard
 
 Account and profile

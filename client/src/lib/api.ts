@@ -137,6 +137,7 @@ export const api = {
     request<{ category: MyCategory }>(`/categories/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteCategory: (id: string) => request<{ message: string }>(`/categories/${id}`, { method: "DELETE" }),
   enroll: (id: string) => request<{ message: string }>(`/courses/${id}/enroll`, { method: "POST" }),
+  unenroll: (id: string) => request<{ message: string }>(`/courses/${id}/enroll`, { method: "DELETE" }),
   lesson: (courseId: string, lessonId: string) =>
     request<{ lesson: ApiLesson }>(`/courses/${courseId}/lessons/${lessonId}`),
   progress: (id: string) => request<Progress>(`/courses/${id}/progress`),

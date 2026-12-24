@@ -168,7 +168,7 @@ describe("CourseDetails", () => {
 
     expect(await screen.findByText(/You're enrolled/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Go to dashboard/ })).toHaveAttribute("href", "/dashboard");
-    expect(screen.queryByRole("button", { name: /Enroll/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Enroll/i })).not.toBeInTheDocument();
   });
 
   it("offers Start learning to enrolled learners and Continue once progress exists", async () => {
@@ -186,6 +186,36 @@ describe("CourseDetails", () => {
     booted: true,
   });
   const prog = (ids: string[]) => ({ completedLessonIds: ids, completed: ids.length, total: 2, percent: ids.length * 50 });
+
+  it("unenrolls after confirmation and switches back to the Enroll button", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockResolvedValue(prog([]));
+    const leave = vi.spyOn(api, "unenroll").mockResolvedValue({ message: "You've left the course." });
+    vi.spyOn(api, "me").mockResolvedValue({ user: aUser() });
+    renderDetails(enrolledStore());
+
+    await userEvent.click(await screen.findByRole("button", { name: "Unenroll" }));
+    expect(leave).not.toHaveBeenCalled(); // needs the second click
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Unenroll" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Unenroll" }));
+    await userEvent.click(screen.getByRole("button", { name: "Yes, unenroll" }));
+    expect(leave).toHaveBeenCalledWith("c1");
+    expect(await screen.findByText("You've left the course.")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Enroll" })).toBeInTheDocument();
+  });
+
+  it("shows the error and stays enrolled when unenrolling fails", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course });
+    vi.spyOn(api, "progress").mockResolvedValue(prog([]));
+    vi.spyOn(api, "unenroll").mockRejectedValue(new Error("boom"));
+    renderDetails(enrolledStore());
+    await userEvent.click(await screen.findByRole("button", { name: "Unenroll" }));
+    await userEvent.click(screen.getByRole("button", { name: "Yes, unenroll" }));
+    expect(await screen.findByText("boom")).toBeInTheDocument();
+    expect(screen.getByText(/You're enrolled/)).toBeInTheDocument();
+  });
 
   it("shows checkboxes and a progress bar for an enrolled learner and toggles a lesson", async () => {
     vi.spyOn(api, "course").mockResolvedValue({ course });
