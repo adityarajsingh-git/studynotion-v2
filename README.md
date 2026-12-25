@@ -113,11 +113,49 @@ Multiple allowed origins (say, production + a preview URL) are supported —
 comma-separated, no spaces around commas:
 `CORS_ORIGIN=https://site.netlify.app,https://preview.example.com`
 
+## API
+
+All routes live under `/api/v2`. Every response is `{ success, ... }` or
+`{ success: false, message }`. 🔒 = needs a `Bearer` token; 🧑‍🏫 = instructor role.
+`/courses/:id` is the course id; static paths such as `/courses/mine` are matched first.
+
+| Area | Endpoints |
+| --- | --- |
+| Health | `GET /health` |
+| Auth & account | `POST /auth/signup` · `POST /auth/login` · 🔒 `GET/PATCH/DELETE /auth/me` · 🔒 `PUT /auth/password` |
+| Categories | `GET /categories` · 🔒🧑‍🏫 `GET /categories/mine` · `POST /categories` · `PATCH/DELETE /categories/:id` |
+| Catalog | `GET /courses` (`search`, `category`, `price`, `maxPrice`, `sort`, `instructor`, `exclude`, `page`, `limit`) · `GET /courses/:id` |
+| Learner lists | 🔒 `GET /courses/progress/mine` · `GET /courses/wishlist/mine` |
+| Enrolment | 🔒 `POST/DELETE /courses/:id/enroll` |
+| Progress | 🔒 `GET /courses/:id/progress` · `PUT/DELETE /courses/:id/lessons/:lessonId/complete` · `GET /courses/:id/lessons/:lessonId` (player content) |
+| Wishlist | 🔒 `PUT/DELETE /courses/:id/wishlist` |
+| Notes | 🔒 `GET /notes` (`q`, `course`, `sort`) · `GET /courses/:id/notes` · `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note` |
+| Reviews | `GET /courses/:id/reviews` · 🔒 `PUT/DELETE /courses/:id/reviews` · 🔒🧑‍🏫 `PUT/DELETE /courses/:id/reviews/:reviewId/reply` · 🔒🧑‍🏫 `GET /courses/reviews/inbox` |
+| Course builder | 🔒🧑‍🏫 `GET /courses/mine` · `POST /courses` · `PATCH/DELETE /courses/:id` · `POST /courses/:id/duplicate` · `PATCH /courses/bulk/status` |
+| Lessons | 🔒🧑‍🏫 `POST /courses/:id/lessons` · `PATCH /courses/:id/lessons/reorder` · `PATCH/DELETE /courses/:id/lessons/:lessonId` |
+| Instructor insight | 🔒🧑‍🏫 `GET /courses/overview/mine` · `GET /courses/:id/roster` · `GET /courses/:id/analytics` |
+
+Certificates are rendered client-side from the progress and completion data
+(`/courses/:id/certificate`); there is no certificate endpoint.
+
+### Maintenance scripts
+
+```bash
+cd server
+npm run seed                      # wipe + load demo data
+npm run backfill -- --dry-run     # preview dating legacy enrolments/completions
+npm run backfill                  # write the dates (idempotent; existing dates are never changed)
+```
+
+`backfill` gives rows that predate `User.enrollments` / `User.completions` the
+earliest plausible date (never a later guess), so certificates and analytics stop
+reporting them as undated.
+
 ## Tests
 
 ```bash
-cd server && npm test     # 213 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 275 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 218 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 286 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the
@@ -129,20 +167,21 @@ real Express app through `supertest`, so no `.env` or Atlas cluster is needed.
 ```
 server/src
 ├── config/        env + db connection
-├── models/        User · Category · Course
+├── models/        User · Category · Course · Review · Note
 ├── middleware/    auth (JWT + roles) · error handling
 ├── controllers/   auth · categories · courses (incl. lessons)
 ├── routes/        /api/v2/*
-├── utils/         asyncHandler · jwt
+├── utils/         asyncHandler · jwt · backfill
 ├── app.ts         express app (exported for tests)
-└── seed.ts        demo data
+├── seed.ts        demo data
+└── backfill.ts    date legacy enrolments/completions
 server/tests       API integration tests
 
 client/src
-├── lib/           api (typed fetch layer) · format · useDocumentTitle
+├── lib/           api (typed fetch layer) · format · csv · notesExport · useDocumentTitle
 ├── store/         Redux Toolkit (auth slice, session boot)
-├── components/    Navbar · CourseCard · LessonEditor · ProtectedRoute · Footer
-└── pages/         Landing · Login · Signup · Catalog · CourseDetails · CourseForm · Dashboard · NotFound
+├── components/    Navbar · CourseCard · LessonEditor · LessonNote · Reviews · ErrorBoundary · ContinueLearning · ProtectedRoute · Footer
+└── pages/         Landing · Login · Signup · Catalog · CourseDetails · Player · Notes · AllNotes · Account · Certificate · CourseForm · Dashboard · Analytics · Roster · ReviewInbox · Categories · NotFound
 ```
 
 ## Credits

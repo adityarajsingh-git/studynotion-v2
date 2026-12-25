@@ -63,7 +63,7 @@ Account and reliability
 - [ ] Learner can reset a forgotten password via a one-time token flow (owner — needs an email provider) (owner)
 
 Docs and quality
-- [ ] README feature list and API table cover wishlist, notes, analytics, certificates, account endpoints
+- [x] README feature list and API table (see "Next slices, night")
 
 ## Next slices (refreshed 2026-12-24, night)
 Instructor tools
@@ -79,11 +79,11 @@ Learner experience
 
 Reliability
 - [x] Error boundary around the routes: a render crash shows a "Something went wrong" page with Reload / Go home, and clears on navigation
-- [ ] Backfill script so legacy enrolments and completions get dates (see Backlog)
+- [x] Backfill script so legacy enrolments and completions get dates (`npm run backfill [-- --dry-run]`; earliest plausible date, idempotent, tested)
 - [ ] Server test suite is flaky (random 20s timeouts, ~1 in 3 runs, also on clean main): find the cause in `tests/setup.ts` / vitest pool config
 
 Docs and quality
-- [ ] README API table and feature list cover reviews, wishlist, notes, analytics, certificates, account endpoints
+- [x] README API table, maintenance scripts and project structure cover every route group (feature list already covered them)
 
 ## Backlog (refreshed 2026-12-24)
 Learner experience (notes)
@@ -108,7 +108,7 @@ Learner experience
 Instructor tools
 - [x] Instructor analytics page per course (`GET /courses/:id/analytics`, `/instructor/courses/:id/analytics`): enrolments, completion rate per lesson, rating distribution; linked from dashboard cards
 - [x] Analytics time series: zero-filled 30-day enrolments chart from `User.enrollments`; older undated enrolments are reported separately
-- [ ] Backfill script/seed update so legacy enrolments and completions get dates
+- [x] Backfill script so legacy enrolments and completions get dates (see "Next slices, night")
 - [x] Instructor can reply once to a review; reply shows under the review (`PUT/DELETE /courses/:id/reviews/:reviewId/reply`, owner-only, Reply / Edit / Remove on the course page)
 - [x] Instructor can manage their own categories: `/instructor/categories` page to add, rename and delete (`GET /categories/mine`, `PATCH/DELETE /categories/:id`); only the creator can change one, delete is blocked (409) while courses use it; seeded categories stay read-only
 
