@@ -7,6 +7,7 @@ import authRoutes from "./routes/auth.routes";
 import categoryRoutes from "./routes/category.routes";
 import courseRoutes from "./routes/course.routes";
 import noteRoutes from "./routes/note.routes";
+import instructorRoutes from "./routes/instructor.routes";
 import { notFound, errorHandler } from "./middleware/error";
 
 export function createApp() {
@@ -38,6 +39,7 @@ export function createApp() {
   app.use("/api/v2/categories", categoryRoutes);
   app.use("/api/v2/courses", courseRoutes);
   app.use("/api/v2/notes", noteRoutes);
+  app.use("/api/v2/instructors", instructorRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

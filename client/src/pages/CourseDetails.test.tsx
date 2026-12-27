@@ -45,6 +45,12 @@ describe("CourseDetails", () => {
     expect(screen.getByText("Sequel")).toBeInTheDocument();
   });
 
+  it("links the instructor byline to their public profile", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: { ...course, instructor: { _id: "i1", name: "Grace" } } });
+    renderDetails();
+    expect(await screen.findByRole("link", { name: "Grace" })).toHaveAttribute("href", "/instructors/i1");
+  });
+
   it("renders the course once loaded", async () => {
     vi.spyOn(api, "course").mockResolvedValue({ course });
 

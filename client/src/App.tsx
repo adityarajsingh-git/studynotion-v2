@@ -16,6 +16,7 @@ import NotFound from "./pages/NotFound";
 // Landing/auth/404 stay in the main bundle (first paint); everything else loads on demand.
 const Catalog = lazy(() => import("./pages/Catalog"));
 const CourseDetails = lazy(() => import("./pages/CourseDetails"));
+const InstructorProfile = lazy(() => import("./pages/InstructorProfile"));
 const Player = lazy(() => import("./pages/Player"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Certificate = lazy(() => import("./pages/Certificate"));
@@ -68,7 +69,8 @@ export default function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/courses" element={<Catalog />} />
           <Route path="/courses/:id" element={<CourseDetails />} />
-          <Route path="/courses/:id/learn" element={<ProtectedRoute><Player /></ProtectedRoute>} />
+          <Route path="/instructors/:id" element={<InstructorProfile />} />
+<Route path="/courses/:id/learn" element={<ProtectedRoute><Player /></ProtectedRoute>} />
           <Route path="/courses/:id/learn/:lessonId" element={<ProtectedRoute><Player /></ProtectedRoute>} />
           <Route path="/notes" element={<ProtectedRoute><AllNotes /></ProtectedRoute>} />
           <Route path="/courses/:id/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />

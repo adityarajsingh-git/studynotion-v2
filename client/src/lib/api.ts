@@ -39,6 +39,12 @@ export interface InstructorOverview {
   needsReply: number;
 }
 
+/** Public instructor profile — aggregates over published courses, never an email. */
+export interface InstructorProfile {
+  _id: string; name: string; joinedAt: string;
+  courses: number; students: number; reviews: number; averageRating: number | null;
+}
+
 export interface RosterRow {
   name: string; enrolledAt: string | null; completed: number; total: number; percent: number; completedAt: string | null;
 }
@@ -148,6 +154,7 @@ export const api = {
   courses: (q = "") =>
     request<{ courses: ApiCourse[]; page?: number; total?: number; hasMore?: boolean }>(`/courses${q}`),
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
+  instructor: (id: string) => request<{ instructor: InstructorProfile }>(`/instructors/${id}`),
   categories: () => request<{ categories: { _id: string; name: string }[] }>("/categories"),
   myCategories: () => request<{ categories: MyCategory[] }>("/categories/mine"),
   createCategory: (body: { name: string; description?: string }) =>

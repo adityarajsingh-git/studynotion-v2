@@ -40,6 +40,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 🧮 Instructor overview — dashboard strip with distinct students, average rating, reviews awaiting a reply and published/draft counts
 - 📤 Roster CSV export — download the (filtered) student list; cells are formula-injection-safe
 - ☑️ Bulk publish / unpublish — select dashboard cards, one action, per-course result summary (`PATCH /courses/bulk/status`); analytics page exports a CSV
+- 🪪 Instructor profile — public `/instructors/:id` page with member-since, published-course stats, average rating and the instructor's courses; linked from the course byline
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
 - 👥 Student roster — per course: name, enrolment date, progress and completion date (no emails), with name search, sorting and paging
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
@@ -133,6 +134,7 @@ All routes live under `/api/v2`. Every response is `{ success, ... }` or
 | Reviews | `GET /courses/:id/reviews` · 🔒 `PUT/DELETE /courses/:id/reviews` · 🔒🧑‍🏫 `PUT/DELETE /courses/:id/reviews/:reviewId/reply` · 🔒🧑‍🏫 `GET /courses/reviews/inbox` |
 | Course builder | 🔒🧑‍🏫 `GET /courses/mine` · `POST /courses` · `PATCH/DELETE /courses/:id` · `POST /courses/:id/duplicate` · `PATCH /courses/bulk/status` |
 | Lessons | 🔒🧑‍🏫 `POST /courses/:id/lessons` · `PATCH /courses/:id/lessons/reorder` · `PATCH/DELETE /courses/:id/lessons/:lessonId` |
+| Instructor profile | `GET /instructors/:id` (public; name, join date, aggregates over published courses) |
 | Instructor insight | 🔒🧑‍🏫 `GET /courses/overview/mine` · `GET /courses/:id/roster` · `GET /courses/:id/analytics` |
 
 Certificates are rendered client-side from the progress and completion data
@@ -154,8 +156,8 @@ reporting them as undated.
 ## Tests
 
 ```bash
-cd server && npm test     # 218 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 286 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 221 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 292 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the
@@ -169,7 +171,7 @@ server/src
 ├── config/        env + db connection
 ├── models/        User · Category · Course · Review · Note
 ├── middleware/    auth (JWT + roles) · error handling
-├── controllers/   auth · categories · courses (incl. lessons)
+├── controllers/   auth · categories · courses (incl. lessons) · instructor profile
 ├── routes/        /api/v2/*
 ├── utils/         asyncHandler · jwt · backfill
 ├── app.ts         express app (exported for tests)
@@ -181,7 +183,7 @@ client/src
 ├── lib/           api (typed fetch layer) · format · csv · notesExport · useDocumentTitle
 ├── store/         Redux Toolkit (auth slice, session boot)
 ├── components/    Navbar · CourseCard · LessonEditor · LessonNote · Reviews · ErrorBoundary · ContinueLearning · ProtectedRoute · Footer
-└── pages/         Landing · Login · Signup · Catalog · CourseDetails · Player · Notes · AllNotes · Account · Certificate · CourseForm · Dashboard · Analytics · Roster · ReviewInbox · Categories · NotFound
+└── pages/         Landing · Login · Signup · Catalog · CourseDetails · Player · Notes · AllNotes · InstructorProfile · Account · Certificate · CourseForm · Dashboard · Analytics · Roster · ReviewInbox · Categories · NotFound
 ```
 
 ## Credits
