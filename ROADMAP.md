@@ -85,6 +85,24 @@ Reliability
 Docs and quality
 - [x] README API table, maintenance scripts and project structure cover every route group (feature list already covered them)
 
+## Next slices (refreshed 2026-12-27)
+Learner experience
+- [ ] Public instructor profile: `/instructors/:id` shows name, member-since, aggregate stats (published courses, learners, average rating) and their published courses with Load more; linked from the course page byline (`GET /instructors/:id`)
+- [ ] Catalog price filter gains a minimum price (`minPrice`), kept in the URL
+- [ ] Hearts on cards stay in sync with the course page and dashboard without a reload
+- [ ] Lesson player shows a "Next lesson" auto-advance prompt after marking the last-but-one lesson done, with keyboard focus on it
+- [ ] Learner "My learning" page: enrolled courses grouped In progress / Completed with certificate links
+
+Instructor tools
+- [ ] Course analytics shows enrolment trend for a chosen range (7 / 30 / 90 days)
+- [ ] Roster shows each learner's last activity date
+- [ ] Draft course preview banner and "Copy share link" for the owner
+
+Reliability and accessibility
+- [ ] Server test suite is flaky (see above): find the cause in `tests/setup.ts` / vitest pool config
+- [ ] Skip-to-content link and visible focus rings audited across navbar, cards and forms
+- [ ] Notes search results paged instead of capped at 100
+
 ## Backlog (refreshed 2026-12-24)
 Learner experience (notes)
 - [x] Learner keeps private notes per lesson: note box under the lesson in the player (save / delete, unsaved-changes warning, load and save errors with Retry) and a `/courses/:id/notes` page listing all notes in lesson order (`GET /courses/:id/notes`, `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note`; enrolled learners only; removed with the lesson or the account)
