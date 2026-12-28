@@ -91,7 +91,7 @@ Learner experience
 - [ ] Catalog price filter gains a minimum price (`minPrice`), kept in the URL
 - [ ] Hearts on cards stay in sync with the course page and dashboard without a reload
 - [ ] Lesson player shows a "Next lesson" auto-advance prompt after marking the last-but-one lesson done, with keyboard focus on it
-- [ ] Learner "My learning" page: enrolled courses grouped In progress / Completed with certificate links
+- [x] Learner "My learning" page (`/learning`, navbar link): enrolled courses grouped In progress / Completed with certificate links, empty / loading / Retry states
 
 Instructor tools
 - [ ] Course analytics shows enrolment trend for a chosen range (7 / 30 / 90 days)
