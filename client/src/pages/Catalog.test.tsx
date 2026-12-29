@@ -273,6 +273,23 @@ describe("Catalog", () => {
     expect(screen.getByRole("spinbutton", { name: "Max price" })).toHaveValue(null);
   });
 
+  it("filters by min price, keeps it in the URL, warns when min exceeds max and clears with the rest", async () => {
+    vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
+    const spy = vi.spyOn(api, "courses").mockResolvedValue({ courses: [] });
+
+    const { router } = renderWithProviders(<Catalog />, { route: "/?minPrice=abc" });
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(""));
+    await userEvent.type(await screen.findByRole("spinbutton", { name: "Min price" }), "500");
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith("?minPrice=500"));
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Max price" }), "100");
+    await waitFor(() => expect(router.state.location.search).toBe("?minPrice=500&maxPrice=100"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Min price is higher than max price");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith(""));
+    expect(screen.getByRole("spinbutton", { name: "Min price" })).toHaveValue(null);
+  });
+
   it("restores price filters from the URL", async () => {
     vi.spyOn(api, "categories").mockResolvedValue({ categories: [] });
     const spy = vi.spyOn(api, "courses").mockResolvedValue({ courses: [] });

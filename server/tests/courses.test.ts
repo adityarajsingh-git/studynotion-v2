@@ -32,11 +32,16 @@ describe("GET /api/v2/courses", () => {
     expect(await titles("price=paid&maxPrice=400")).toEqual(["MongoDB Modelling"]);
     expect(await titles("price=free&maxPrice=400")).toEqual(["Intro (free)"]);
     expect(await titles("maxPrice=0")).toEqual(["Intro (free)"]);
+    expect(await titles("minPrice=350")).toEqual(["React from Zero"]);
+    expect(await titles("minPrice=349&maxPrice=400")).toEqual(["MongoDB Modelling"]);
+    expect(await titles("minPrice=0")).toEqual(["Intro (free)", "MongoDB Modelling", "React from Zero"]);
+    expect(await titles("price=free&minPrice=1")).toEqual([]);
+    expect(await titles("minPrice=500&maxPrice=100")).toEqual([]);
     const total = (await request(app).get("/api/v2/courses?price=paid&limit=1")).body;
     expect(total.total).toBe(2);
     expect(total.hasMore).toBe(true);
 
-    for (const q of ["price=cheap", "maxPrice=-5", "maxPrice=abc", "maxPrice=1.5"])
+    for (const q of ["price=cheap", "maxPrice=-5", "maxPrice=abc", "maxPrice=1.5", "minPrice=-1", "minPrice=abc"])
       expect((await request(app).get(`/api/v2/courses?${q}`)).status).toBe(400);
   });
 

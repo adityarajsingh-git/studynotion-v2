@@ -11,6 +11,15 @@ describe("routing", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Learn. Build. Ship./);
   });
 
+  it("has a skip link that moves focus to the page content", async () => {
+    renderWithProviders(<App />, { route: "/login" });
+    const link = screen.getByRole("link", { name: "Skip to content" });
+    expect(link).toHaveAttribute("href", "#content");
+    expect(link).toHaveClass("sr-only"); // hidden until focused
+    await userEvent.click(link);
+    expect(document.getElementById("content")).toHaveFocus();
+  });
+
   it("renders the login page at /login", () => {
     renderWithProviders(<App />, { route: "/login" });
     expect(screen.getByRole("heading", { name: /Welcome back/i })).toBeInTheDocument();

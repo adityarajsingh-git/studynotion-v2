@@ -60,8 +60,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a href="#content" onClick={(e) => { e.preventDefault(); pageRef.current?.focus(); }}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-amber focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink">
+        Skip to content
+      </a>
       <Navbar />
-      <div ref={pageRef} tabIndex={-1} className="flex-1 outline-none">
+      <div ref={pageRef} id="content" tabIndex={-1} className="flex-1 outline-none">
         <ErrorBoundary key={pathname}>
         <Suspense fallback={<div className="p-10 text-center">Loading…</div>}>
         <Routes>

@@ -24,7 +24,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 ## Features (today)
 
 - 🔐 Auth — signup/login with hashed passwords, JWT sessions, role-based access (student/instructor)
-- 📚 Catalog — courses with category filter, price filter (free/paid/max price), search, a save heart on each card and "Load more" pagination, powered by query params
+- 📚 Catalog — courses with category filter, price filter (free/paid/min/max price), search, a save heart on each card and "Load more" pagination, powered by query params
 - 📄 Course pages — lessons, duration, instructor, enrollment, per-lesson completion with a progress bar (also on dashboard cards)
 - 🧑‍🎓 Dashboard — profile + enrolled courses (instructors: their courses with student counts)
 - ▶️ Course player — enrolled learners (and the owner, as a preview) read lessons one by one with previous/next navigation and a done toggle

@@ -88,7 +88,7 @@ Docs and quality
 ## Next slices (refreshed 2026-12-27)
 Learner experience
 - [x] Public instructor profile: `/instructors/:id` shows name, member-since, aggregate stats (published courses, learners, average rating) and their published courses with Load more; linked from the course page byline (`GET /instructors/:id`)
-- [ ] Catalog price filter gains a minimum price (`minPrice`), kept in the URL
+- [x] Catalog price filter gains a minimum price (`minPrice` on `GET /courses`, kept in the URL, warning when min exceeds max)
 - [ ] Hearts on cards stay in sync with the course page and dashboard without a reload
 - [ ] Lesson player shows a "Next lesson" auto-advance prompt after marking the last-but-one lesson done, with keyboard focus on it
 - [x] Learner "My learning" page (`/learning`, navbar link): enrolled courses grouped In progress / Completed with certificate links, empty / loading / Retry states
@@ -100,7 +100,7 @@ Instructor tools
 
 Reliability and accessibility
 - [ ] Server test suite is flaky (see above; 2026-12-27: two more transient failures in full runs — one a 404 in the lessons reorder test — all green on rerun): find the cause in `tests/setup.ts` / vitest pool config
-- [ ] Skip-to-content link and visible focus rings audited across navbar, cards and forms
+- [x] Skip-to-content link and a global keyboard focus ring for links and buttons (inputs already highlight their border)
 - [ ] Notes search results paged instead of capped at 100
 
 ## Backlog (refreshed 2026-12-24)

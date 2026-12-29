@@ -21,6 +21,9 @@ export default function Catalog() {
   const [price, setPrice] = useState(["free", "paid"].includes(sp.get("price") ?? "") ? sp.get("price")! : "");
   // Max price: raw input vs the settled whole-rupee value that hits the API.
   const initMax = /^\d{1,9}$/.test(sp.get("maxPrice") ?? "") ? sp.get("maxPrice")! : "";
+  const initMin = /^\d{1,9}$/.test(sp.get("minPrice") ?? "") ? sp.get("minPrice")! : "";
+  const [minRaw, setMinRaw] = useState(initMin);
+  const [minPrice, setMinPrice] = useState(initMin);
   const [maxRaw, setMaxRaw] = useState(initMax);
   const [maxPrice, setMaxPrice] = useState(initMax);
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
@@ -43,6 +46,7 @@ export default function Catalog() {
     if (query) q.set("search", query);
     if (sort !== "newest") q.set("sort", sort);
     if (price) q.set("price", price);
+    if (minPrice) q.set("minPrice", minPrice);
     if (maxPrice) q.set("maxPrice", maxPrice);
     if (p > 1) q.set("page", String(p));
     if (p === 1 && restore.current > 1) q.set("limit", String(restore.current * PAGE_SIZE));
@@ -56,6 +60,10 @@ export default function Catalog() {
     const t = setTimeout(() => setQuery(search.trim()), 300);
     return () => clearTimeout(t);
   }, [search]);
+  useEffect(() => {
+    const t = setTimeout(() => setMinPrice(/^\d{1,9}$/.test(minRaw.trim()) ? String(Number(minRaw.trim())) : ""), 300);
+    return () => clearTimeout(t);
+  }, [minRaw]);
   useEffect(() => {
     const t = setTimeout(() => setMaxPrice(/^\d{1,9}$/.test(maxRaw.trim()) ? String(Number(maxRaw.trim())) : ""), 300);
     return () => clearTimeout(t);
@@ -74,7 +82,7 @@ export default function Catalog() {
       })
       .catch((e) => { if (!stale) { setErr(e.message); setState("error"); } });
     return () => { stale = true; };
-  }, [cat, query, sort, price, maxPrice, attempt]);
+  }, [cat, query, sort, price, minPrice, maxPrice, attempt]);
 
   // Mirror the settled view into the URL (replace: no history entry per keystroke or page).
   useEffect(() => {
@@ -84,10 +92,11 @@ export default function Catalog() {
     if (query) q.set("search", query);
     if (sort !== "newest") q.set("sort", sort);
     if (price) q.set("price", price);
+    if (minPrice) q.set("minPrice", minPrice);
     if (maxPrice) q.set("maxPrice", maxPrice);
     if (page > 1) q.set("page", String(page));
     if (q.toString() !== sp.toString()) setSp(q, { replace: true });
-  }, [state, cat, query, sort, price, maxPrice, page]);
+  }, [state, cat, query, sort, price, minPrice, maxPrice, page]);
 
   // Heart state: signed-in users who can still save a course (not enrolled, not the owner).
   const user = useSelector((s: RootState) => s.auth.user);
@@ -156,10 +165,17 @@ export default function Catalog() {
           <option value="free">Free</option>
           <option value="paid">Paid</option>
         </select>
+        <input type="number" min={0} step={1} inputMode="numeric" value={minRaw} onChange={(e) => setMinRaw(e.target.value)}
+          placeholder="Min price (₹)" aria-label="Min price"
+          className="w-40 rounded-xl border border-edge bg-panel px-4 py-2.5 text-cream outline-none focus:border-amber" />
         <input type="number" min={0} step={1} inputMode="numeric" value={maxRaw} onChange={(e) => setMaxRaw(e.target.value)}
           placeholder="Max price (₹)" aria-label="Max price"
           className="w-40 rounded-xl border border-edge bg-panel px-4 py-2.5 text-cream outline-none focus:border-amber" />
       </div>
+
+      {minPrice && maxPrice && Number(minPrice) > Number(maxPrice) && (
+        <p role="alert" className="mt-3 text-sm text-amber">Min price is higher than max price, so nothing can match.</p>
+      )}
 
       {state === "loading" && <p className="mt-10">Loading courses…</p>}
       {state === "error" && (
@@ -174,10 +190,10 @@ export default function Catalog() {
       )}
       {state === "ok" && (
         courses.length === 0
-          ? (cat || query || price || maxPrice)
+          ? (cat || query || price || minPrice || maxPrice)
             ? <div className="mt-10">
                 <p>No courses match your filters.</p>
-                <button onClick={() => { setSearch(""); setQuery(""); setCat(""); setPrice(""); setMaxRaw(""); setMaxPrice(""); }}
+                <button onClick={() => { setSearch(""); setQuery(""); setCat(""); setPrice(""); setMinRaw(""); setMinPrice(""); setMaxRaw(""); setMaxPrice(""); }}
                   className="mt-4 rounded-xl border border-edge px-4 py-2 text-sm font-semibold text-cream hover:border-amber">
                   Clear filters
                 </button>

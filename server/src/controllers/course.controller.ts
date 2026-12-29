@@ -76,7 +76,7 @@ export async function listCourses(req: Request, res: Response) {
     filter._id = { $ne: String(exclude) };
   }
 
-  // Price filter: `price=free|paid`, plus an optional `maxPrice` ceiling (whole rupees).
+  // Price filter: `price=free|paid`, plus optional `minPrice` / `maxPrice` bounds (whole rupees).
   const priceMode = req.query.price === undefined || req.query.price === "" ? "" : String(req.query.price);
   if (priceMode !== "" && priceMode !== "free" && priceMode !== "paid")
     return res.status(400).json({ success: false, message: "Invalid price filter" });
@@ -85,10 +85,16 @@ export async function listCourses(req: Request, res: Response) {
     : /^\d{1,9}$/.test(String(req.query.maxPrice)) ? Number(req.query.maxPrice) : NaN;
   if (Number.isNaN(maxPrice))
     return res.status(400).json({ success: false, message: "Invalid maxPrice" });
+  const minPrice = req.query.minPrice === undefined || req.query.minPrice === ""
+    ? undefined
+    : /^\d{1,9}$/.test(String(req.query.minPrice)) ? Number(req.query.minPrice) : NaN;
+  if (Number.isNaN(minPrice))
+    return res.status(400).json({ success: false, message: "Invalid minPrice" });
   const priceRange: Record<string, number> = {};
   if (priceMode === "free") priceRange.$lte = 0;
   if (priceMode === "paid") priceRange.$gt = 0;
   if (maxPrice !== undefined) priceRange.$lte = Math.min(maxPrice, priceRange.$lte ?? maxPrice);
+  if (minPrice !== undefined) priceRange.$gte = minPrice; // min > max simply matches nothing
   if (Object.keys(priceRange).length) filter.price = priceRange;
 
   const sort = req.query.sort === undefined || req.query.sort === "" ? "newest" : String(req.query.sort);
