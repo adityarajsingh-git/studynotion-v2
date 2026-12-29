@@ -21,6 +21,7 @@ const Player = lazy(() => import("./pages/Player"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Certificate = lazy(() => import("./pages/Certificate"));
 const MyLearning = lazy(() => import("./pages/MyLearning"));
+const Updates = lazy(() => import("./pages/Updates"));
 const Notes = lazy(() => import("./pages/Notes"));
 const AllNotes = lazy(() => import("./pages/AllNotes"));
 const Account = lazy(() => import("./pages/Account"));
@@ -78,6 +79,7 @@ export default function App() {
 <Route path="/courses/:id/learn" element={<ProtectedRoute><Player /></ProtectedRoute>} />
           <Route path="/courses/:id/learn/:lessonId" element={<ProtectedRoute><Player /></ProtectedRoute>} />
           <Route path="/learning" element={<ProtectedRoute><MyLearning /></ProtectedRoute>} />
+          <Route path="/updates" element={<ProtectedRoute><Updates /></ProtectedRoute>} />
           <Route path="/notes" element={<ProtectedRoute><AllNotes /></ProtectedRoute>} />
           <Route path="/courses/:id/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
           <Route path="/courses/:id/certificate" element={<ProtectedRoute><Certificate /></ProtectedRoute>} />

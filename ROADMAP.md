@@ -138,7 +138,7 @@ Performance and reliability
 Instructor communication (added 2026-12-30)
 - [x] Course announcements: owner posts/deletes titled messages, owner + enrolled learners read them newest first on the course page (`GET/POST /courses/:id/announcements`, `DELETE .../:announcementId`; paged, 403/404 for non-members, cascade on course and account delete)
 - [x] Learners get an unread-announcements badge on dashboard cards (`User.announcementsSeen`, `GET /courses/announcements/unread`, `PUT /courses/:id/announcements/seen`)
-- [ ] Learner announcements feed page merging all enrolled courses
+- [x] Learner announcements feed at `/updates` (navbar "Updates"): all enrolled published courses merged newest first, New markers, paged (`GET /courses/announcements/feed`); read-only w.r.t. the seen stamp
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)

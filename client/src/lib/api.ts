@@ -96,6 +96,8 @@ export interface ReviewSummary { average: number; count: number }
 export interface ReviewList extends ReviewSummary { reviews: ApiReview[]; mine: ApiReview | null; page?: number; hasMore?: boolean }
 
 export interface ApiAnnouncement { _id: string; title: string; body: string; createdAt: string }
+export interface FeedAnnouncement extends ApiAnnouncement { course: { _id: string; title: string }; unread: boolean }
+export interface AnnouncementFeed { announcements: FeedAnnouncement[]; page: number; total: number; hasMore: boolean }
 export interface AnnouncementList { announcements: ApiAnnouncement[]; page: number; total: number; hasMore: boolean }
 
 /** Body for POST /courses — the server's required create fields. */
@@ -214,6 +216,8 @@ export const api = {
     request<AnnouncementList>(`/courses/${id}/announcements${page > 1 ? `?page=${page}` : ""}`),
   markAnnouncementsSeen: (id: string) => request<{ success: true }>(`/courses/${id}/announcements/seen`, { method: "PUT" }),
   unreadAnnouncements: () => request<{ unread: Record<string, number> }>("/courses/announcements/unread"),
+  announcementFeed: (page = 1) =>
+    request<AnnouncementFeed>(`/courses/announcements/feed${page > 1 ? `?page=${page}` : ""}`),
   postAnnouncement: (id: string, body: { title: string; body: string }) =>
     request<{ announcement: ApiAnnouncement }>(`/courses/${id}/announcements`, { method: "POST", body: JSON.stringify(body) }),
   deleteAnnouncement: (id: string, announcementId: string) =>

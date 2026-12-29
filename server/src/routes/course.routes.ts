@@ -6,7 +6,7 @@ import {
   getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
 import { reviewInbox, listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
-import { listAnnouncements, createAnnouncement, deleteAnnouncement, markAnnouncementsSeen, unreadAnnouncements } from "../controllers/announcement.controller";
+import { listAnnouncements, createAnnouncement, deleteAnnouncement, markAnnouncementsSeen, unreadAnnouncements, announcementFeed } from "../controllers/announcement.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -19,6 +19,7 @@ r.get("/mine", requireAuth, requireRole("instructor"), asyncHandler(getMyCourses
 // Two path segments, so "/:id" can't swallow it, but keep it with the other fixed paths.
 r.get("/progress/mine", requireAuth, asyncHandler(getMyProgress));
 r.get("/wishlist/mine", requireAuth, asyncHandler(getWishlist));
+r.get("/announcements/feed", requireAuth, asyncHandler(announcementFeed));
 r.get("/announcements/unread", requireAuth, asyncHandler(unreadAnnouncements));
 r.get("/overview/mine", requireAuth, requireRole("instructor"), asyncHandler(getOverview));
 r.get("/reviews/inbox", requireAuth, requireRole("instructor"), asyncHandler(reviewInbox));

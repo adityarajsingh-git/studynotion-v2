@@ -102,3 +102,40 @@ describe("unread announcements", () => {
     expect((await put(course._id)).status).toBe(404);
   });
 });
+
+describe("announcement feed", () => {
+  const feed = (t: string, qs = "") => request(app).get(`/api/v2/courses/announcements/feed${qs}`).set(auth(t));
+
+  it("merges enrolled published courses newest first with unread flags, and does not clear the badge", async () => {
+    const a = await seed();
+    const b = await seed();
+    const draft = await seed();
+    await Course.findByIdAndUpdate(draft.course._id, { status: "draft" });
+    const u = await makeUser(app);
+    for (const c of [a, b, draft]) await request(app).post(`/api/v2/courses/${c.course._id}/enroll`).set(auth(u.token));
+    await Announcement.create({ course: a.course._id, title: "Old", body: "b", createdAt: new Date(Date.now() - 60_000) });
+    await Announcement.create({ course: b.course._id, title: "New", body: "b" });
+    await Announcement.create({ course: draft.course._id, title: "Hidden", body: "b" });
+    await request(app).put(`/api/v2/courses/${a.course._id}/announcements/seen`).set(auth(u.token));
+    const res = await feed(u.token);
+    expect(res.status).toBe(200);
+    expect(res.body.announcements.map((x: any) => [x.title, x.course._id, x.unread])).toEqual([
+      ["New", String(b.course._id), true],
+      ["Old", String(a.course._id), false],
+    ]);
+    expect(res.body).toMatchObject({ total: 2, hasMore: false });
+    const unread = await request(app).get("/api/v2/courses/announcements/unread").set(auth(u.token));
+    expect(unread.body.unread).toEqual({ [String(b.course._id)]: 1 });
+  });
+
+  it("paginates, validates paging and needs auth; empty for a user with no courses", async () => {
+    const { course } = await seed();
+    const u = await makeUser(app);
+    expect((await feed(u.token)).body).toMatchObject({ announcements: [], total: 0 });
+    await request(app).post(`/api/v2/courses/${course._id}/enroll`).set(auth(u.token));
+    for (let i = 0; i < 3; i++) await Announcement.create({ course: course._id, title: `t${i}`, body: "b" });
+    expect((await feed(u.token, "?limit=2")).body).toMatchObject({ total: 3, hasMore: true });
+    expect((await feed(u.token, "?page=0")).status).toBe(400);
+    expect((await request(app).get("/api/v2/courses/announcements/feed")).status).toBe(401);
+  });
+});
