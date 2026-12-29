@@ -94,8 +94,8 @@ Learner experience
 - [x] Learner "My learning" page (`/learning`, navbar link): enrolled courses grouped In progress / Completed with certificate links, empty / loading / Retry states
 
 Instructor tools
-- [ ] Course analytics shows enrolment trend for a chosen range (7 / 30 / 90 days)
-- [ ] Roster shows each learner's last activity date
+- [x] Course analytics shows enrolment trend for a chosen range (`?days=7|30|90`, kept in the URL, compared with the previous period)
+- [ ] Roster shows each learner's last activity date (needs a timestamp per completed lesson — `User.completedLessons` has none; model change first)
 - [ ] Draft course preview banner and "Copy share link" for the owner
 
 Reliability and accessibility

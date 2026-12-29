@@ -41,7 +41,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 📤 Roster CSV export — download the (filtered) student list; cells are formula-injection-safe
 - ☑️ Bulk publish / unpublish — select dashboard cards, one action, per-course result summary (`PATCH /courses/bulk/status`); analytics page exports a CSV
 - 🪪 Instructor profile — public `/instructors/:id` page with member-since, published-course stats, average rating and the instructor's courses; linked from the course byline
-- 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram
+- 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram, enrolment trend over 7 / 30 / 90 days with a previous-period comparison
 - 👥 Student roster — per course: name, enrolment date, progress and completion date (no emails), with name search, sorting and paging
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 

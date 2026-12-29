@@ -86,4 +86,23 @@ describe("course analytics", () => {
     // b has no timestamp; c's is outside the window but dated — only b is "undated".
     expect(analytics.undated).toBe(1);
   });
+
+  it("supports 7 / 30 / 90 day ranges, a previous-period total, and rejects other values", async () => {
+    const { owner, course } = await seed();
+    const [a, c, d] = [await makeUser(app), await makeUser(app), await makeUser(app)];
+    for (const u of [a, c, d]) await request(app).post(`/api/v2/courses/${course._id}/enroll`).set(auth(u.token));
+    const day = (n: number) => new Date(Date.now() - n * 86400000);
+    await User.updateOne({ _id: c.user.id }, { $set: { "enrollments.0.at": day(10) } });
+    await User.updateOne({ _id: d.user.id }, { $set: { "enrollments.0.at": day(40) } });
+
+    const q = (days: number) => request(app).get(`/api/v2/courses/${course._id}/analytics?days=${days}`).set(auth(owner.token));
+    const r7 = (await q(7)).body.analytics;
+    expect([r7.days, r7.enrolments.length, r7.previousTotal]).toEqual([7, 7, 1]); // c is 10d ago -> previous week
+    const r30 = (await q(30)).body.analytics;
+    expect([r30.enrolments.length, r30.previousTotal]).toEqual([30, 1]); // d at 40d is in the prior 30
+    const r90 = (await q(90)).body.analytics;
+    expect([r90.enrolments.length, r90.previousTotal]).toEqual([90, 0]);
+    expect((await get(course._id, owner.token)).body.analytics.days).toBe(30);
+    for (const bad of ["14", "abc", "-7"]) expect((await q(bad as unknown as number)).status).toBe(400);
+  });
 });

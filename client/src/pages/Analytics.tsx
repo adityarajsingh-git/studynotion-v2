@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, CourseAnalytics } from "../lib/api";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { toCsv } from "../lib/csv";
@@ -25,23 +25,36 @@ const Tile = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
+const RANGES = [7, 30, 90];
+
+/** "+2 vs the previous 7 days" — the previous window is the same length, right before the series. */
+function trend(now: number, prev: number, days: number) {
+  if (prev === 0) return now === 0 ? "" : `no enrolments in the previous ${days} days`;
+  if (now === prev) return `same as the previous ${days} days`;
+  return `${now > prev ? "+" : "−"}${Math.abs(now - prev)} vs the previous ${days} days`;
+}
+
 /** Owner-only stats page: enrolment/completion tiles, per-lesson completion, rating histogram. */
 export default function Analytics() {
   const { id } = useParams();
   const [data, setData] = useState<CourseAnalytics | null>(null);
   const [err, setErr] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const asked = Number(params.get("days"));
+  const days = RANGES.includes(asked) ? asked : 30;
   useDocumentTitle("Course analytics");
 
+  // Full reset only for a new course / Retry; changing the range keeps the page and swaps the chart.
+  useEffect(() => { setData(null); setErr(""); }, [id, attempt]);
   useEffect(() => {
     if (!id) return;
     let stale = false;
-    setData(null); setErr("");
-    api.analytics(id)
+    api.analytics(id, days)
       .then((d) => { if (!stale) setData(d.analytics); })
       .catch((e) => { if (!stale) setErr(e.message); });
     return () => { stale = true; };
-  }, [id, attempt]);
+  }, [id, attempt, days]);
 
   /** One sheet, three labelled sections, built from what is already on screen — no refetch. */
   function exportCsv() {
@@ -95,12 +108,26 @@ export default function Analytics() {
       </div>
 
       <section className="mt-10" aria-labelledby="enrol-heading">
-        <h2 id="enrol-heading" className="text-xl font-semibold text-cream">New enrolments, last 30 days</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="enrol-heading" className="text-xl font-semibold text-cream">New enrolments, last {data.days} days</h2>
+          <div role="group" aria-label="Date range" className="flex gap-1">
+            {RANGES.map((r) => (
+              <button key={r} type="button" aria-pressed={r === days}
+                onClick={() => setParams(r === 30 ? {} : { days: String(r) }, { replace: true })}
+                className={`rounded-lg border px-3 py-1 text-sm ${r === days ? "border-amber bg-amber text-ink" : "border-edge text-cream hover:border-amber"}`}>
+                {r} days
+              </button>
+            ))}
+          </div>
+        </div>
+        {data.days !== days && <p role="status" className="mt-2 text-sm text-muted">Loading {days} days…</p>}
         {data.enrolments.every((d) => d.count === 0) ? (
-          <p className="mt-3 text-muted">No enrolments in the last 30 days.</p>
+          <p className="mt-3 text-muted">No enrolments in the last {data.days} days.</p>
         ) : (
           <>
-            <p className="mt-2 text-sm text-muted">{enrolTotal} in the last 30 days (peak {peak} in a day).</p>
+            <p className="mt-2 text-sm text-muted">
+              {enrolTotal} in the last {data.days} days (peak {peak} in a day){trend(enrolTotal, data.previousTotal, data.days) && ` · ${trend(enrolTotal, data.previousTotal, data.days)}`}.
+            </p>
             <ol aria-label="Enrolments per day" className="mt-4 flex h-32 items-end gap-0.5">
               {data.enrolments.map((d) => (
                 <li key={d.date} title={`${d.date}: ${d.count}`} aria-label={`${d.date}: ${d.count}`}

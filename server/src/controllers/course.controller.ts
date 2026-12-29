@@ -743,14 +743,15 @@ export async function removeFromWishlist(req: Request, res: Response) {
   res.json({ success: true, saved: false });
 }
 
-const ENROLMENT_DAYS = 30;
+const ENROLMENT_RANGES = [7, 30, 90];
 
 /**
  * Owner-only course analytics. Progress lives on User.completedLessons, so one
  * $unwind + $group over the enrolled users yields per-lesson counts; finishers
  * are a single countDocuments with $all. Counts cover CURRENTLY enrolled
- * learners only. `enrolments` is a zero-filled 30-day series built from
- * User.enrollments; enrolments that predate the timestamp are counted in
+ * learners only. `enrolments` is a zero-filled series (`?days=` 7 / 30 / 90,
+ * default 30) built from User.enrollments, with `previousTotal` for the window
+ * just before it so the page can show a trend; enrolments that predate the timestamp are counted in
  * `undated`, not guessed into a day.
  * ponytail: computed per request; cache or denormalise if courses get thousands of students.
  */
@@ -764,11 +765,14 @@ export async function getAnalytics(req: Request, res: Response) {
       message: denial === 404 ? "Course not found" : "You can only view analytics for your own courses",
     });
   }
+  const days = req.query.days === undefined ? 30 : Number(req.query.days);
+  if (!ENROLMENT_RANGES.includes(days))
+    return res.status(400).json({ success: false, message: `days must be one of ${ENROLMENT_RANGES.join(", ")}` });
   const lessonIds = course.lessons.map((l) => l._id);
   const enrolled = course.students.length;
   const since = new Date();
   since.setUTCHours(0, 0, 0, 0);
-  since.setUTCDate(since.getUTCDate() - (ENROLMENT_DAYS - 1));
+  since.setUTCDate(since.getUTCDate() - (days - 1));
   const [perLesson, finishers, ratings, dated] = await Promise.all([
     lessonIds.length
       ? User.aggregate([
@@ -794,12 +798,18 @@ export async function getAnalytics(req: Request, res: Response) {
   ]);
   const perDay = new Map<string, number>(dated.map((r: { _id: string; count: number }) => [r._id, r.count]));
   const datedTotal = [...perDay.values()].reduce((n, c) => n + c, 0);
-  const enrolments = Array.from({ length: ENROLMENT_DAYS }, (_, i) => {
+  const enrolments = Array.from({ length: days }, (_, i) => {
     const d = new Date(since);
     d.setUTCDate(d.getUTCDate() + i);
     const date = d.toISOString().slice(0, 10);
     return { date, count: perDay.get(date) ?? 0 };
   });
+  // Same-length window directly before the series; string compare works on YYYY-MM-DD.
+  const prevStart = new Date(since);
+  prevStart.setUTCDate(prevStart.getUTCDate() - days);
+  const [prevFrom, prevTo] = [prevStart.toISOString().slice(0, 10), since.toISOString().slice(0, 10)];
+  let previousTotal = 0;
+  for (const [date, count] of perDay) if (date >= prevFrom && date < prevTo) previousTotal += count;
   const counts = new Map<string, number>(perLesson.map((r: { _id: Types.ObjectId; count: number }) => [String(r._id), r.count]));
   const histogram = [1, 2, 3, 4, 5].map((rating) => ({
     rating,
@@ -820,7 +830,9 @@ export async function getAnalytics(req: Request, res: Response) {
         return { _id: l._id, title: l.title, completed: done, percent: enrolled ? Math.round((done / enrolled) * 100) : 0 };
       }),
       reviews: { average, count: reviewCount, histogram },
+      days,
       enrolments,
+      previousTotal,
       undated: Math.max(0, enrolled - datedTotal),
     },
   });

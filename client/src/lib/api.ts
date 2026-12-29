@@ -24,8 +24,12 @@ export interface CourseAnalytics {
   enrolled: number; completed: number; completionRate: number;
   lessons: { _id: string; title: string; completed: number; percent: number }[];
   reviews: { average: number; count: number; histogram: { rating: number; count: number }[] };
-  /** Last 30 UTC days, oldest first, zero-filled. */
+  /** Length of the `enrolments` series: 7, 30 or 90. */
+  days: number;
+  /** Last `days` UTC days, oldest first, zero-filled. */
   enrolments: { date: string; count: number }[];
+  /** Enrolments in the same-length window just before the series. */
+  previousTotal: number;
   /** Enrolments from before timestamps existed — not placed on any day. */
   undated: number;
 }
@@ -209,7 +213,7 @@ export const api = {
     const qs = p.toString();
     return request<RosterPage>(`/courses/${id}/roster${qs ? `?${qs}` : ""}`);
   },
-  analytics: (id: string) => request<{ analytics: CourseAnalytics }>(`/courses/${id}/analytics`),
+  analytics: (id: string, days = 30) => request<{ analytics: CourseAnalytics }>(`/courses/${id}/analytics?days=${days}`),
 
   // ——— Instructor course builder ———
   // All authenticated: request() already attaches the Bearer token, so these
