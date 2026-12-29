@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -24,6 +24,9 @@ export default function Player() {
   const [lessonErr, setLessonErr] = useState("");
   const [toggleErr, setToggleErr] = useState("");
   const [toggling, setToggling] = useState(false);
+  // True only right after the learner marks THIS lesson done; drives the "Up next" prompt.
+  const [justDone, setJustDone] = useState(false);
+  const upNextRef = useRef<HTMLAnchorElement>(null);
   const [attempt, setAttempt] = useState(0);
   const navigate = useNavigate();
   useDocumentTitle(lesson?.title ?? course?.title ?? "Course");
@@ -48,7 +51,7 @@ export default function Player() {
   }, [id, attempt, user?.id]);
 
   useEffect(() => {
-    setLesson(null); setLessonErr(""); setToggleErr("");
+    setLesson(null); setLessonErr(""); setToggleErr(""); setJustDone(false);
     if (!id || !lessonId) return;
     let stale = false;
     api.lesson(id, lessonId)
@@ -63,6 +66,9 @@ export default function Player() {
     if (lessonId && course?.lessons.some((l) => l._id === lessonId))
       try { localStorage.setItem(lastKey, lessonId); } catch { /* ignore */ }
   }, [lessonId, course, lastKey]);
+
+  // Move focus to the prompt so keyboard and screen-reader users land on the next step.
+  useEffect(() => { if (justDone) upNextRef.current?.focus(); }, [justDone]);
 
   // ←/→ move between lessons; ignored while typing or with modifier keys.
   const lessonsNow = course?.lessons ?? [];
@@ -120,7 +126,10 @@ export default function Player() {
 
   async function onToggle() {
     setToggling(true); setToggleErr("");
-    try { setProgress(await api.setLessonDone(course!._id, lessonId!, !done)); }
+    try {
+      setProgress(await api.setLessonDone(course!._id, lessonId!, !done));
+      setJustDone(!done);
+    }
     catch (e) { setToggleErr((e as Error).message); }
     finally { setToggling(false); }
   }
@@ -175,6 +184,23 @@ export default function Player() {
                 className="mt-8 rounded-xl border border-edge px-5 py-2 font-semibold text-cream hover:border-amber disabled:opacity-60">
                 {done ? "✓ Completed — undo" : "Mark as done"}
               </button>
+            )}
+            {justDone && done && (
+              <div role="status" className="mt-4 rounded-xl border border-amber bg-panel p-4 text-sm">
+                {next ? (
+                  <>
+                    <p className="text-cream">Lesson done — nice work.</p>
+                    <Link ref={upNextRef} to={to(next)} className="mt-2 inline-block font-semibold text-amber hover:underline">Up next: {next.title} →</Link>
+                  </>
+                ) : progress && progress.percent === 100 ? (
+                  <>
+                    <p className="font-semibold text-cream">🎉 Course complete — nice work!</p>
+                    <Link ref={upNextRef} to={`/courses/${course._id}/certificate`} className="mt-2 inline-block font-semibold text-amber hover:underline">View your certificate</Link>
+                  </>
+                ) : (
+                  <p className="text-cream">Last lesson done. Finish the lessons you skipped to complete the course.</p>
+                )}
+              </div>
             )}
             {progress && <LessonNote key={lessonId} courseId={course._id} lessonId={lessonId} />}
             {isOwner && <p className="mt-6 text-sm">Previewing as the instructor — progress isn't tracked.</p>}

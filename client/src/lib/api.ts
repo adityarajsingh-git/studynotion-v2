@@ -75,6 +75,10 @@ export interface ApiNote { lessonId: string; text: string; updatedAt: string }
 export type NotesSort = "newest" | "oldest" | "course";
 export interface SearchedNote extends ApiNote { courseId: string; courseTitle: string; lessonTitle: string }
 
+export interface NotesPage {
+  notes: SearchedNote[]; page: number; total: number; hasMore: boolean; courses: { _id: string; title: string }[];
+}
+
 export interface Progress {
   completedLessonIds: string[]; completed: number; total: number; percent: number;
   /** ISO time the learner first reached 100%; null if unfinished or finished before this was tracked. */
@@ -180,9 +184,8 @@ export const api = {
     request<Progress>(`/courses/${courseId}/lessons/${lessonId}/complete`, { method: done ? "PUT" : "DELETE" }),
   notes: (courseId: string) =>
     request<{ notes: (ApiNote & { lessonTitle: string })[] }>(`/courses/${courseId}/notes`),
-  searchNotes: (q: string, course = "", sort: NotesSort = "newest") =>
-    request<{ notes: SearchedNote[]; capped: boolean; courses: { _id: string; title: string }[] }>(
-      `/notes?${new URLSearchParams({ q, course, sort })}`),
+  searchNotes: (q: string, course = "", sort: NotesSort = "newest", page = 1) =>
+    request<NotesPage>(`/notes?${new URLSearchParams({ q, course, sort, ...(page > 1 && { page: String(page) }) })}`),
   note: (courseId: string, lessonId: string) =>
     request<{ note: ApiNote | null }>(`/courses/${courseId}/lessons/${lessonId}/note`),
   saveNote: (courseId: string, lessonId: string, text: string) =>

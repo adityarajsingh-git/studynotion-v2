@@ -127,7 +127,7 @@ describe("notes search", () => {
     expect(res.body.notes.map((n: { text: string }) => n.text)).toEqual(["React CLOSURES in hooks", "Closures capture scope"]);
     expect(res.body.notes[0]).toMatchObject({ courseId: String(b.course._id), lessonId: b.ids[1], lessonTitle: "B" });
     expect(res.body.notes[0].courseTitle).toBe("A Test Course");
-    expect(res.body.capped).toBe(false);
+    expect(res.body).toMatchObject({ total: 2, hasMore: false });
     expect((await search(s.token)).body.notes).toHaveLength(3); // no q → everything
   });
 
@@ -193,5 +193,20 @@ describe("notes search", () => {
     expect((await get({ course: "nope" })).status).toBe(400);
     expect((await get({ sort: "random" })).status).toBe(400);
     expect((await get({ sort: ["a", "b"] })).status).toBe(400);
+  });
+
+  it("pages results with exact totals, no cap, and rejects bad page/limit", async () => {
+    const a = await seed();
+    const s = await enrolled(a.course._id);
+    for (const [i, id] of a.ids.entries()) await put(s.token, a.course._id, id, `note ${i}`);
+    const page = (p: object) => request(app).get("/api/v2/notes").query(p).set(auth(s.token));
+    const first = await page({ limit: 2 });
+    expect(first.body).toMatchObject({ page: 1, limit: 2, total: 3, hasMore: true });
+    expect(first.body.notes.map((n: { text: string }) => n.text)).toEqual(["note 2", "note 1"]);
+    const second = await page({ limit: 2, page: 2 });
+    expect(second.body).toMatchObject({ page: 2, total: 3, hasMore: false });
+    expect(second.body.notes.map((n: { text: string }) => n.text)).toEqual(["note 0"]);
+    expect((await page({ page: 3, limit: 2 })).body.notes).toEqual([]);
+    for (const bad of [{ page: 0 }, { limit: "x" }, { page: -1 }]) expect((await page(bad)).status).toBe(400);
   });
 });

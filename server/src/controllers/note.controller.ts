@@ -78,7 +78,13 @@ export async function listNotes(req: Request, res: Response) {
   res.json({ success: true, notes: items });
 }
 
-const SEARCH_CAP = 100;
+const PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 50;
+/** Positive-integer query param: undefined when absent, NaN when malformed (same rule as reviews). */
+function positiveInt(v: unknown): number | undefined {
+  if (v === undefined || v === "") return undefined;
+  return /^[1-9]\d{0,8}$/.test(String(v)) ? Number(v) : NaN;
+}
 const SORTS = ["newest", "oldest", "course"] as const;
 
 /**
@@ -89,9 +95,10 @@ const SORTS = ["newest", "oldest", "course"] as const;
  * yields nothing); `sort` is newest (default) | oldest | course (course title,
  * then lesson order). The response also lists the enrolled courses so the
  * client can fill its filter without a second request.
- * ponytail: regex scan over the user's own notes (indexed by user), capped at
- * SEARCH_CAP with no paging; add a text index / paging if people write thousands.
- * `sort=course` orders the capped set in memory, not the whole collection.
+ * Paged with `page` / `limit` (default 20, max 50); the response carries `total` and `hasMore`.
+ * ponytail: regex scan over ALL the user's matching notes (indexed by user), sliced in
+ * memory after the lesson-exists filter and the course sort, so totals and ordering are
+ * exact; move paging into the query / add a text index if people write many thousands.
  */
 export async function searchNotes(req: Request, res: Response) {
   const bad = (message: string) => res.status(400).json({ success: false, message });
@@ -102,6 +109,9 @@ export async function searchNotes(req: Request, res: Response) {
   if (q.length > 100) return bad("q must be at most 100 characters");
   const sort = ((rawSort as string | undefined) || "newest") as (typeof SORTS)[number];
   if (!SORTS.includes(sort)) return bad(`sort must be one of ${SORTS.join(", ")}`);
+  const page = positiveInt(req.query.page) ?? 1;
+  const limit = Math.min(positiveInt(req.query.limit) ?? PAGE_SIZE, MAX_PAGE_SIZE);
+  if (Number.isNaN(page) || Number.isNaN(limit)) return bad("page and limit must be positive whole numbers");
   const courseId = (rawCourse as string | undefined) || "";
   if (courseId && !Types.ObjectId.isValid(courseId)) return bad("course must be a valid id");
 
@@ -112,7 +122,7 @@ export async function searchNotes(req: Request, res: Response) {
     user: req.user!.id,
     course: { $in: scope },
     ...(q && { text: { $regex: escapeRegex(q), $options: "i" } }),
-  }).sort({ updatedAt: sort === "oldest" ? 1 : -1, _id: sort === "oldest" ? 1 : -1 }).limit(SEARCH_CAP);
+  }).sort({ updatedAt: sort === "oldest" ? 1 : -1, _id: sort === "oldest" ? 1 : -1 });
   const results = notes.flatMap((n) => {
     const course = byId.get(String(n.course));
     const idx = course ? course.lessons.findIndex((l) => String(l._id) === String(n.lesson)) : -1;
@@ -124,8 +134,8 @@ export async function searchNotes(req: Request, res: Response) {
     results.sort((a, b) => a.item.courseTitle.localeCompare(b.item.courseTitle) || a.order - b.order);
   res.json({
     success: true,
-    notes: results.map((r) => r.item),
-    capped: notes.length === SEARCH_CAP,
+    notes: results.slice((page - 1) * limit, page * limit).map((r) => r.item),
+    page, limit, total: results.length, hasMore: page * limit < results.length,
     courses: courses.map((c) => ({ _id: String(c._id), title: c.title })).sort((a, b) => a.title.localeCompare(b.title)),
   });
 }

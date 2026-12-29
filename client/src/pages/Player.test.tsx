@@ -73,6 +73,34 @@ describe("Player", () => {
     expect(screen.getByText("2 of 3 done · 67%")).toBeInTheDocument();
   });
 
+  it("after marking a lesson done, focuses an Up next link; it disappears on undo and on navigation", async () => {
+    vi.spyOn(api, "setLessonDone").mockResolvedValueOnce(progress(["l1", "l2"])).mockResolvedValueOnce(progress(["l1"]));
+    renderPlayer("/courses/c1/learn/l2");
+    expect(screen.queryByRole("link", { name: /Up next/ })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as done" }));
+    const up = await screen.findByRole("link", { name: "Up next: Context →" });
+    expect(up).toHaveAttribute("href", "/courses/c1/learn/l3");
+    expect(up).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: /Completed — undo/ }));
+    expect(screen.queryByRole("link", { name: /Up next/ })).not.toBeInTheDocument();
+  });
+
+  it("on the last lesson, offers the certificate once the course is 100% done", async () => {
+    vi.spyOn(api, "progress").mockResolvedValue(progress(["l1", "l2"]));
+    vi.spyOn(api, "setLessonDone").mockResolvedValue(progress(["l1", "l2", "l3"]));
+    renderPlayer("/courses/c1/learn/l3");
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as done" }));
+    expect(await screen.findByRole("link", { name: "View your certificate" })).toHaveAttribute("href", "/courses/c1/certificate");
+  });
+
+  it("on the last lesson with others unfinished, shows no certificate link", async () => {
+    vi.spyOn(api, "setLessonDone").mockResolvedValue(progress(["l1", "l3"]));
+    renderPlayer("/courses/c1/learn/l3");
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as done" }));
+    expect(await screen.findByText(/Finish the lessons you skipped/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /certificate/ })).not.toBeInTheDocument();
+  });
+
   it("shows the server's message with a Retry when a lesson is locked", async () => {
     vi.spyOn(api, "lesson").mockRejectedValue(new Error("Enroll in this course to watch its lessons"));
     renderPlayer("/courses/c1/learn/l1");

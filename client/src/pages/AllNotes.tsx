@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, NotesSort, SearchedNote } from "../lib/api";
+import { api, NotesPage, NotesSort } from "../lib/api";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -25,7 +25,8 @@ export default function AllNotes() {
   const [sort, setSort] = useState<NotesSort>("newest");
   // Kept apart from `data` so the course filter doesn't vanish while a refetch is loading.
   const [courses, setCourses] = useState<{ _id: string; title: string }[]>([]);
-  const [data, setData] = useState<{ notes: SearchedNote[]; capped: boolean } | null>(null);
+  const [data, setData] = useState<NotesPage | null>(null);
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
   const [err, setErr] = useState("");
   const [attempt, setAttempt] = useState(0);
   useDocumentTitle("Search notes");
@@ -37,12 +38,25 @@ export default function AllNotes() {
 
   useEffect(() => {
     let stale = false;
-    setData(null); setErr("");
+    setData(null); setErr(""); setMore("idle");
     api.searchNotes(q, course, sort)
       .then((r) => { if (!stale) { setData(r); setCourses(r.courses); } })
       .catch((e) => { if (!stale) setErr(e.message); });
     return () => { stale = true; };
   }, [q, course, sort, attempt]);
+
+  async function showMore() {
+    if (!data) return;
+    setMore("loading");
+    try {
+      const r = await api.searchNotes(q, course, sort, data.page + 1);
+      // De-dupe by lesson: an edit meanwhile can shift a note across the page boundary.
+      setData({ ...r, notes: [...data.notes, ...r.notes.filter((n) => !data.notes.some((p) => p.lessonId === n.lessonId))] });
+      setMore("idle");
+    } catch {
+      setMore("error");
+    }
+  }
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">
@@ -98,8 +112,8 @@ export default function AllNotes() {
       ) : (
         <>
           <p role="status" className="mt-4 text-sm">
-            {data.notes.length}{data.capped ? "+" : ""} {data.notes.length === 1 ? "note" : "notes"}
-            {data.capped && " (showing the most recent — narrow your search to see others)"}
+            {data.total} {data.total === 1 ? "note" : "notes"}
+            {data.hasMore && ` (showing ${data.notes.length})`}
           </p>
           <ul className="mt-3 space-y-4">
             {data.notes.map((n) => (
@@ -111,6 +125,13 @@ export default function AllNotes() {
               </li>
             ))}
           </ul>
+          {more === "error" && <p role="alert" className="mt-3 text-sm text-amber">Couldn't load more notes.</p>}
+          {data.hasMore && (
+            <button onClick={showMore} disabled={more === "loading"}
+              className="mt-4 rounded-xl border border-edge px-5 py-2 text-sm font-semibold text-cream hover:border-amber disabled:opacity-60">
+              {more === "loading" ? "Loading…" : more === "error" ? "Try again" : "Show more notes"}
+            </button>
+          )}
         </>
       )}
     </main>
