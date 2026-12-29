@@ -91,6 +91,9 @@ export interface ReviewInbox { reviews: InboxReview[]; page: number; total: numb
 export interface ReviewSummary { average: number; count: number }
 export interface ReviewList extends ReviewSummary { reviews: ApiReview[]; mine: ApiReview | null; page?: number; hasMore?: boolean }
 
+export interface ApiAnnouncement { _id: string; title: string; body: string; createdAt: string }
+export interface AnnouncementList { announcements: ApiAnnouncement[]; page: number; total: number; hasMore: boolean }
+
 /** Body for POST /courses — the server's required create fields. */
 export interface CoursePayload {
   title: string;
@@ -203,6 +206,13 @@ export const api = {
   deleteReply: (id: string, reviewId: string) =>
     request<{ review: ApiReview }>(`/courses/${id}/reviews/${reviewId}/reply`, { method: "DELETE" }),
   deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
+
+  announcements: (id: string, page = 1) =>
+    request<AnnouncementList>(`/courses/${id}/announcements${page > 1 ? `?page=${page}` : ""}`),
+  postAnnouncement: (id: string, body: { title: string; body: string }) =>
+    request<{ announcement: ApiAnnouncement }>(`/courses/${id}/announcements`, { method: "POST", body: JSON.stringify(body) }),
+  deleteAnnouncement: (id: string, announcementId: string) =>
+    request<{ success: true }>(`/courses/${id}/announcements/${announcementId}`, { method: "DELETE" }),
 
   roster: (id: string, o: { q?: string; sort?: RosterSort; page?: number; limit?: number } = {}) => {
     const p = new URLSearchParams();

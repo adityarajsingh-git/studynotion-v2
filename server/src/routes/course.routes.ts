@@ -6,6 +6,7 @@ import {
   getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
 import { reviewInbox, listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
+import { listAnnouncements, createAnnouncement, deleteAnnouncement } from "../controllers/announcement.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -68,4 +69,9 @@ r.put("/:id/reviews", requireAuth, asyncHandler(upsertReview));
 r.delete("/:id/reviews", requireAuth, asyncHandler(deleteReview));
 r.put("/:id/reviews/:reviewId/reply", requireAuth, asyncHandler(replyToReview));
 r.delete("/:id/reviews/:reviewId/reply", requireAuth, asyncHandler(deleteReply));
+
+// ——— Announcements (owner posts; owner + enrolled learners read; enforced in the controller) ———
+r.get("/:id/announcements", requireAuth, asyncHandler(listAnnouncements));
+r.post("/:id/announcements", requireAuth, requireRole("instructor"), asyncHandler(createAnnouncement));
+r.delete("/:id/announcements/:announcementId", requireAuth, requireRole("instructor"), asyncHandler(deleteAnnouncement));
 export default r;

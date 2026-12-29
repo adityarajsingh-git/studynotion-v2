@@ -32,6 +32,7 @@ describe("CourseDetails", () => {
   beforeEach(() => {
     localStorage.setItem("sn2_token", "t"); // signed-in tests: refreshUser ignores results without a session
     vi.spyOn(api, "reviews").mockResolvedValue({ average: 0, count: 0, reviews: [], mine: null });
+    vi.spyOn(api, "announcements").mockResolvedValue({ announcements: [], page: 1, total: 0, hasMore: false });
     vi.spyOn(api, "wishlist").mockResolvedValue({ courses: [] });
     vi.spyOn(api, "courses").mockResolvedValue({ courses: [] }); // "More from this instructor"
   });

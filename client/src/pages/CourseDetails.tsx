@@ -6,6 +6,7 @@ import { api, ApiCourse, Progress } from "../lib/api";
 import { formatDuration, formatPrice, totalMinutes } from "../lib/format";
 import { AppDispatch, RootState } from "../store/store";
 import { refreshUser } from "../store/authSlice";
+import Announcements from "../components/Announcements";
 import Reviews from "../components/Reviews";
 import MoreFromInstructor from "../components/MoreFromInstructor";
 
@@ -237,6 +238,8 @@ export default function CourseDetails() {
           </li>
         ))}
       </ul>
+
+      {(isOwner || enrolled) && <Announcements courseId={course._id} isOwner={isOwner} />}
 
       <Reviews courseId={course._id} canReview={!!user && enrolled && !isOwner} signedIn={!!user} isOwner={isOwner} />
 

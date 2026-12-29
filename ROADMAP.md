@@ -135,6 +135,10 @@ Performance and reliability
 - [x] Mongo compound index `{status, category, createdAt:-1}` for the catalog query, with a test asserting it exists (title search stays an unanchored regex, so a text index would not help; see follow-up)
 - [ ] Faster title search (needs an anchored prefix search or Atlas Search — behaviour change, owner decision) (owner)
 
+Instructor communication (added 2026-12-30)
+- [x] Course announcements: owner posts/deletes titled messages, owner + enrolled learners read them newest first on the course page (`GET/POST /courses/:id/announcements`, `DELETE .../:announcementId`; paged, 403/404 for non-members, cascade on course and account delete)
+- [ ] Learners get an unread-announcements badge on dashboard cards (needs a per-user "last seen" stamp)
+
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)
 - [x] Form errors are announced (`role="alert"`) and inputs have associated labels on login/signup
