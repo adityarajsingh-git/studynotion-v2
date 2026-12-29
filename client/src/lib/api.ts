@@ -50,9 +50,9 @@ export interface InstructorProfile {
 }
 
 export interface RosterRow {
-  name: string; enrolledAt: string | null; completed: number; total: number; percent: number; completedAt: string | null;
+  name: string; enrolledAt: string | null; completed: number; total: number; percent: number; completedAt: string | null; lastActiveAt: string | null;
 }
-export type RosterSort = "name" | "progress" | "enrolled";
+export type RosterSort = "name" | "progress" | "enrolled" | "activity";
 export interface RosterPage { roster: RosterRow[]; page: number; total: number; enrolled: number; hasMore: boolean }
 
 export interface ApiCourse {
@@ -212,15 +212,18 @@ export const api = {
 
   announcements: (id: string, page = 1) =>
     request<AnnouncementList>(`/courses/${id}/announcements${page > 1 ? `?page=${page}` : ""}`),
+  markAnnouncementsSeen: (id: string) => request<{ success: true }>(`/courses/${id}/announcements/seen`, { method: "PUT" }),
+  unreadAnnouncements: () => request<{ unread: Record<string, number> }>("/courses/announcements/unread"),
   postAnnouncement: (id: string, body: { title: string; body: string }) =>
     request<{ announcement: ApiAnnouncement }>(`/courses/${id}/announcements`, { method: "POST", body: JSON.stringify(body) }),
   deleteAnnouncement: (id: string, announcementId: string) =>
     request<{ success: true }>(`/courses/${id}/announcements/${announcementId}`, { method: "DELETE" }),
 
-  roster: (id: string, o: { q?: string; sort?: RosterSort; page?: number; limit?: number } = {}) => {
+  roster: (id: string, o: { q?: string; sort?: RosterSort; inactive?: number; page?: number; limit?: number } = {}) => {
     const p = new URLSearchParams();
     if (o.q) p.set("q", o.q);
     if (o.sort && o.sort !== "name") p.set("sort", o.sort);
+    if (o.inactive) p.set("inactive", String(o.inactive));
     if (o.page && o.page > 1) p.set("page", String(o.page));
     if (o.limit) p.set("limit", String(o.limit));
     const qs = p.toString();

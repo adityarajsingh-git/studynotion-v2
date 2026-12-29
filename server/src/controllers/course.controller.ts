@@ -6,6 +6,7 @@ import { User } from "../models/User";
 import { Review } from "../models/Review";
 import { Announcement } from "../models/Announcement";
 import { Note } from "../models/Note";
+import { stampCourse } from "../utils/stamp";
 
 // User-supplied search text is fed into a MongoDB $regex below. Escaping the
 // regex metacharacters turns the input into a literal substring match — this
@@ -669,6 +670,7 @@ export const setLessonCompletion = (complete: boolean) => async (req: Request, r
   await User.findByIdAndUpdate(req.user!.id, {
     [complete ? "$addToSet" : "$pull"]: { completedLessons: lesson._id },
   });
+  await stampCourse(req.user!.id, "activity", course._id);
   res.json(await progressPayload(course, req.user!.id));
 };
 
@@ -846,7 +848,7 @@ export async function getAnalytics(req: Request, res: Response) {
   });
 }
 
-const ROSTER_SORTS = ["name", "progress", "enrolled"] as const;
+const ROSTER_SORTS = ["name", "progress", "enrolled", "activity"] as const;
 
 /**
  * Owner-only student roster: name, enrolment date, progress and completion
@@ -868,11 +870,15 @@ export async function getRoster(req: Request, res: Response) {
   if (!(ROSTER_SORTS as readonly string[]).includes(sort))
     return res.status(400).json({ success: false, message: "Invalid sort" });
   const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+  // "Stalled" filter: unfinished learners with no activity for N days (1-365).
+  const inactive = req.query.inactive === undefined ? undefined : Number(req.query.inactive);
+  if (inactive !== undefined && !(Number.isInteger(inactive) && inactive >= 1 && inactive <= 365))
+    return res.status(400).json({ success: false, message: "Invalid inactive days" });
 
   const lessonIds = new Set(course.lessons.map((l) => String(l._id)));
   const total = lessonIds.size;
   const users = await User.find({ _id: { $in: course.students } })
-    .select("name completedLessons enrollments completions");
+    .select("name completedLessons enrollments completions activity");
   const rows = users.map((u) => {
     const done = u.completedLessons.filter((id) => lessonIds.has(String(id))).length;
     const at = (list: { course: Types.ObjectId; at: Date }[]) =>
@@ -885,14 +891,24 @@ export async function getRoster(req: Request, res: Response) {
       percent: total ? Math.round((done / total) * 100) : 0,
       // Only meaningful while the learner is actually at 100%.
       completedAt: total && done === total ? at(u.completions) : null,
+      lastActiveAt: at(u.activity ?? []),
     };
   });
-  const filtered = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
+  const cutoff = inactive ? Date.now() - inactive * 86_400_000 : 0;
+  // Legacy progress has no activity stamp, so fall back to the enrolment date; with neither, the
+  // learner is unknown rather than stalled and never matches. Finished learners are never stalled.
+  const stalled = (r: (typeof rows)[number]) => {
+    const ref = r.lastActiveAt ?? r.enrolledAt;
+    return r.percent < 100 && !!ref && ref.getTime() <= cutoff;
+  };
+  const filtered = rows.filter((r) => (!q || r.name.toLowerCase().includes(q)) && (!inactive || stalled(r)));
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
   const time = (d: Date | null) => (d ? d.getTime() : -Infinity);
   filtered.sort(
     sort === "progress" ? (a, b) => b.percent - a.percent || byName(a, b)
     : sort === "enrolled" ? (a, b) => time(b.enrolledAt) - time(a.enrolledAt) || byName(a, b)
+    // Quietest first; learners with no activity date at all come first, they are the ones to check on.
+    : sort === "activity" ? (a, b) => time(a.lastActiveAt) - time(b.lastActiveAt) || byName(a, b)
     : byName
   );
   const start = (page - 1) * limit;

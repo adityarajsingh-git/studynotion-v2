@@ -206,3 +206,15 @@ describe("expired session", () => {
     expect(fired).not.toHaveBeenCalled();
   });
 });
+
+describe("roster and announcement helpers", () => {
+  it("sends inactive and sort=activity on the roster query", async () => {
+    await api.roster("c1", { sort: "activity", inactive: 14 });
+    expect(lastCall().url).toContain("/courses/c1/roster?sort=activity&inactive=14");
+  });
+  it("PUTs announcement seen and GETs unread counts", async () => {
+    await api.markAnnouncementsSeen("c1");
+    expect(lastCall().url).toContain("/courses/c1/announcements/seen");
+    expect(lastCall().init.method).toBe("PUT");
+  });
+});

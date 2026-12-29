@@ -42,7 +42,8 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - ☑️ Bulk publish / unpublish — select dashboard cards, one action, per-course result summary (`PATCH /courses/bulk/status`); analytics page exports a CSV
 - 🪪 Instructor profile — public `/instructors/:id` page with member-since, published-course stats, average rating and the instructor's courses; linked from the course byline
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram, enrolment trend over 7 / 30 / 90 days with a previous-period comparison
-- 👥 Student roster — per course: name, enrolment date, progress and completion date (no emails), with name search, sorting and paging
+- 👥 Student roster — per course: name, enrolment date, progress, last activity and completion date (no emails), with name search, sorting (incl. quietest first), a "stalled 14+ days" filter and paging
+- 📣 Unread announcements — enrolled learners see a "N new announcements" badge on dashboard cards until they open the course's announcements
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 
 See [ROADMAP.md](./ROADMAP.md) for what's landing next — this repo is in active development.
@@ -135,6 +136,7 @@ All routes live under `/api/v2`. Every response is `{ success, ... }` or
 | Course builder | 🔒🧑‍🏫 `GET /courses/mine` · `POST /courses` · `PATCH/DELETE /courses/:id` · `POST /courses/:id/duplicate` · `PATCH /courses/bulk/status` |
 | Lessons | 🔒🧑‍🏫 `POST /courses/:id/lessons` · `PATCH /courses/:id/lessons/reorder` · `PATCH/DELETE /courses/:id/lessons/:lessonId` |
 | Instructor profile | `GET /instructors/:id` (public; name, join date, aggregates over published courses) |
+| Announcements | 🔒 `GET/POST /courses/:id/announcements` (post: 🧑‍🏫 owner) · `DELETE /courses/:id/announcements/:announcementId` · `PUT /courses/:id/announcements/seen` · `GET /courses/announcements/unread` |
 | Instructor insight | 🔒🧑‍🏫 `GET /courses/overview/mine` · `GET /courses/:id/roster` · `GET /courses/:id/analytics` |
 
 Certificates are rendered client-side from the progress and completion data

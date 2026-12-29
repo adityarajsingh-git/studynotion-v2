@@ -7,12 +7,15 @@ import { downloadText } from "../lib/notesExport";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "—");
 
+const STALLED_DAYS = 14;
+
 /** Owner-only list of enrolled learners: progress and dates, no contact details. */
 export default function Roster() {
   const { id } = useParams();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<RosterSort>("name");
+  const [stalled, setStalled] = useState(false);
   const [rows, setRows] = useState<RosterRow[]>([]);
   const [meta, setMeta] = useState<Pick<RosterPage, "page" | "total" | "enrolled" | "hasMore"> | null>(null);
   const [err, setErr] = useState("");
@@ -34,18 +37,18 @@ export default function Roster() {
     if (!id) return;
     const gen = ++generation.current;
     setMeta(null); setErr(""); setMoreErr(""); setRows([]);
-    api.roster(id, { q, sort })
+    api.roster(id, { q, sort, inactive: stalled ? STALLED_DAYS : undefined })
       .then((r) => { if (gen === generation.current) { setRows(r.roster); setMeta(r); } })
       .catch((e) => { if (gen === generation.current) setErr(e.message); });
     return () => { generation.current++; };
-  }, [id, q, sort, attempt]);
+  }, [id, q, sort, stalled, attempt]);
 
   async function loadMore() {
     if (!id || !meta) return;
     const gen = generation.current;
     setLoadingMore(true); setMoreErr("");
     try {
-      const r = await api.roster(id, { q, sort, page: meta.page + 1 });
+      const r = await api.roster(id, { q, sort, inactive: stalled ? STALLED_DAYS : undefined, page: meta.page + 1 });
       if (gen !== generation.current) return;
       setRows((cur) => [...cur, ...r.roster]);
       setMeta(r);
@@ -63,7 +66,7 @@ export default function Roster() {
     try {
       const all: RosterRow[] = [];
       for (let page = 1; ; page++) {
-        const r = await api.roster(id, { q, sort, page, limit: 50 });
+        const r = await api.roster(id, { q, sort, inactive: stalled ? STALLED_DAYS : undefined, page, limit: 50 });
         all.push(...r.roster);
         if (!r.hasMore) break;
       }
@@ -71,8 +74,8 @@ export default function Roster() {
       downloadText(
         "students.csv",
         toCsv(
-          ["Name", "Enrolled", "Lessons completed", "Total lessons", "Progress %", "Completed"],
-          all.map((r) => [r.name, iso(r.enrolledAt), r.completed, r.total, r.percent, iso(r.completedAt)])
+          ["Name", "Enrolled", "Last active", "Lessons completed", "Total lessons", "Progress %", "Completed"],
+          all.map((r) => [r.name, iso(r.enrolledAt), iso(r.lastActiveAt), r.completed, r.total, r.percent, iso(r.completedAt)])
         ),
         "text/csv"
       );
@@ -105,7 +108,12 @@ export default function Roster() {
           <option value="name">Name</option>
           <option value="progress">Most progress</option>
           <option value="enrolled">Newest enrolment</option>
+          <option value="activity">Quietest first</option>
         </select>
+        <label className="flex items-center gap-2 text-sm text-cream">
+          <input type="checkbox" checked={stalled} onChange={(e) => setStalled(e.target.checked)} className="accent-amber" />
+          Stalled ({STALLED_DAYS}+ days quiet)
+        </label>
       </div>
 
       {err ? (
@@ -125,8 +133,11 @@ export default function Roster() {
         </div>
       ) : meta.total === 0 ? (
         <div className="mt-6 rounded-xl border border-edge bg-panel p-6">
-          <p className="text-cream">No students match "{q}".</p>
-          <button onClick={() => setSearch("")} className="mt-3 text-sm text-amber hover:underline">Clear search</button>
+          <p className="text-cream">
+            {stalled ? `No stalled students${q ? ` matching "${q}"` : ""}. Everyone has been active in the last ${STALLED_DAYS} days.` : `No students match "${q}".`}
+          </p>
+          {stalled && <button onClick={() => setStalled(false)} className="mt-3 mr-4 text-sm text-amber hover:underline">Show everyone</button>}
+          {q && <button onClick={() => setSearch("")} className="mt-3 text-sm text-amber hover:underline">Clear search</button>}
         </div>
       ) : (
         <>
@@ -145,6 +156,7 @@ export default function Roster() {
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">Name</th>
                   <th scope="col" className="px-4 py-3 font-medium">Enrolled</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Last active</th>
                   <th scope="col" className="px-4 py-3 font-medium">Progress</th>
                   <th scope="col" className="px-4 py-3 font-medium">Completed</th>
                 </tr>
@@ -154,6 +166,7 @@ export default function Roster() {
                   <tr key={i} className="border-b border-edge last:border-0">
                     <th scope="row" className="px-4 py-3 font-medium text-cream">{r.name}</th>
                     <td className="px-4 py-3 text-muted">{fmt(r.enrolledAt)}</td>
+                    <td className="px-4 py-3 text-muted">{fmt(r.lastActiveAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div role="progressbar" aria-label={`${r.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={r.percent}

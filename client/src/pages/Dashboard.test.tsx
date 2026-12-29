@@ -61,6 +61,17 @@ describe("Dashboard", () => {
     expect(screen.getByRole("link", { name: /React from Zero/ })).toHaveAttribute("href", "/courses/c1");
   });
 
+  it("badges courses with unread announcements and stays quiet when the call fails", async () => {
+    vi.spyOn(api, "myProgress").mockResolvedValue({ progress: {} });
+    const unread = vi.spyOn(api, "unreadAnnouncements").mockResolvedValue({ unread: { c1: 2 } });
+    renderAs(withCourses);
+    expect(await screen.findByText("2 new announcements")).toBeInTheDocument();
+    expect(screen.getAllByText(/new announcement/)).toHaveLength(1);
+    unread.mockRejectedValue(new Error("down"));
+    renderAs(withCourses);
+    expect(await screen.findAllByText("React from Zero")).not.toHaveLength(0);
+  });
+
   it("shows a progress bar per course from one batch call", async () => {
     const spy = vi.spyOn(api, "myProgress").mockResolvedValue({
       progress: { c1: { completed: 1, total: 4, percent: 25 } },

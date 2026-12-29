@@ -95,7 +95,7 @@ Learner experience
 
 Instructor tools
 - [x] Course analytics shows enrolment trend for a chosen range (`?days=7|30|90`, kept in the URL, compared with the previous period)
-- [ ] Roster shows each learner's last activity date (needs a timestamp per completed lesson — `User.completedLessons` has none; model change first)
+- [x] Roster shows each learner's last activity date, sorts quietest first and filters "stalled" learners (`User.activity` per-course stamp; `sort=activity`, `inactive=N`)
 - [ ] Draft course preview banner and "Copy share link" for the owner
 
 Reliability and accessibility
@@ -137,7 +137,8 @@ Performance and reliability
 
 Instructor communication (added 2026-12-30)
 - [x] Course announcements: owner posts/deletes titled messages, owner + enrolled learners read them newest first on the course page (`GET/POST /courses/:id/announcements`, `DELETE .../:announcementId`; paged, 403/404 for non-members, cascade on course and account delete)
-- [ ] Learners get an unread-announcements badge on dashboard cards (needs a per-user "last seen" stamp)
+- [x] Learners get an unread-announcements badge on dashboard cards (`User.announcementsSeen`, `GET /courses/announcements/unread`, `PUT /courses/:id/announcements/seen`)
+- [ ] Learner announcements feed page merging all enrolled courses
 
 ## Reliability and accessibility
 - [x] Document title updates per page (catalog, course title, dashboard)

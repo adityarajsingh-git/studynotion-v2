@@ -15,6 +15,19 @@ describe("Announcements", () => {
     expect(screen.queryByRole("button", { name: "Post announcement" })).not.toBeInTheDocument();
   });
 
+  it("marks announcements seen for learners once loaded, but not for the owner", async () => {
+    vi.spyOn(api, "announcements").mockResolvedValue(list({ announcements: [ann()], total: 1 }));
+    const seen = vi.spyOn(api, "markAnnouncementsSeen").mockResolvedValue({ success: true });
+    const { unmount } = render(<Announcements courseId="c1" isOwner={false} />);
+    await screen.findByText("Hello all");
+    expect(seen).toHaveBeenCalledWith("c1");
+    unmount();
+    seen.mockClear();
+    render(<Announcements courseId="c1" isOwner />);
+    await screen.findByText("Hello all");
+    expect(seen).not.toHaveBeenCalled();
+  });
+
   it("lists announcements and has no delete for learners", async () => {
     vi.spyOn(api, "announcements").mockResolvedValue(list({ announcements: [ann()], total: 1 }));
     render(<Announcements courseId="c1" isOwner={false} />);

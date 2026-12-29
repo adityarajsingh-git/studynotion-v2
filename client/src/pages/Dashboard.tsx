@@ -271,7 +271,16 @@ function InstructorCourses() {
 function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string; price: number; thumbnailColor: string }[] }) {
   const [progress, setProgress] = useState<Record<string, { percent: number }>>({});
   const [progressFailed, setProgressFailed] = useState(false);
+  const [unread, setUnread] = useState<Record<string, number>>({});
   const [attempt, setAttempt] = useState(0);
+
+  // Decoration only: a failure just means no badges.
+  useEffect(() => {
+    if (enrolled.length === 0) return;
+    let stale = false;
+    api.unreadAnnouncements().then((d) => { if (!stale) setUnread(d.unread); }).catch(() => {});
+    return () => { stale = true; };
+  }, [enrolled.length]);
 
   useEffect(() => {
     if (enrolled.length === 0) return;
@@ -312,6 +321,11 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
                 {c.title}
               </Link>
               <div className="mt-1 text-sm">{formatPrice(c.price)}</div>
+              {unread[c._id] > 0 && (
+                <span className="mt-2 inline-block rounded-full bg-amber px-2 py-0.5 text-xs font-semibold text-ink">
+                  {unread[c._id]} new {unread[c._id] === 1 ? "announcement" : "announcements"}
+                </span>
+              )}
               {progress[c._id] && (
                 <div className="mt-3">
                   <div role="progressbar" aria-label={`Progress in ${c.title}`} aria-valuemin={0} aria-valuemax={100}

@@ -18,10 +18,15 @@ export default function Announcements({ courseId, isOwner }: { courseId: string;
     setData(null);
     setLoadErr("");
     api.announcements(courseId)
-      .then((d) => { if (!stale) setData(d); })
+      .then((d) => {
+        if (stale) return;
+        setData(d);
+        // Reading counts as seeing; failing to record it only leaves a badge on, so ignore errors.
+        if (!isOwner) api.markAnnouncementsSeen(courseId).catch(() => {});
+      })
       .catch((e) => { if (!stale) setLoadErr(e.message); });
     return () => { stale = true; };
-  }, [courseId, attempt]);
+  }, [courseId, isOwner, attempt]);
 
   async function onPost(e: FormEvent) {
     e.preventDefault();

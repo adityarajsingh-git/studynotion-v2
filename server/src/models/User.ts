@@ -14,6 +14,10 @@ export interface IUser extends Document {
   enrollments: { course: Types.ObjectId; at: Date }[];
   /** When a learner first reached 100% in a course; removed again if they un-tick a lesson. */
   completions: { course: Types.ObjectId; at: Date }[];
+  /** Last time the learner ticked or unticked a lesson, per course. Progress from before this field has no entry. */
+  activity: { course: Types.ObjectId; at: Date }[];
+  /** When the learner last opened a course's announcements; the unread badge counts newer ones. */
+  announcementsSeen: { course: Types.ObjectId; at: Date }[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -29,6 +33,8 @@ const userSchema = new Schema<IUser>(
     wishlist: [{ type: Schema.Types.ObjectId, ref: "Course" }],
     enrollments: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
     completions: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
+    activity: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
+    announcementsSeen: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
   },
   { timestamps: true }
 );

@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import { Types } from "mongoose";
 import { Course, ICourse } from "../models/Course";
 import { Announcement } from "../models/Announcement";
+import { User } from "../models/User";
+import { stampCourse } from "../utils/stamp";
 
 const notFound = (res: Response, what = "Course") => res.status(404).json({ success: false, message: `${what} not found` });
 
@@ -73,4 +75,29 @@ export async function deleteAnnouncement(req: Request, res: Response) {
     : null;
   if (!gone) return notFound(res, "Announcement");
   res.json({ success: true });
+}
+
+/** Marks a course's announcements as read for the caller (clears its unread badge). */
+export async function markAnnouncementsSeen(req: Request, res: Response) {
+  const course = await courseFor(req, res, false);
+  if (!course) return;
+  await stampCourse(req.user!.id, "announcementsSeen", course._id);
+  res.json({ success: true });
+}
+
+/**
+ * Unread announcement counts for the caller's enrolled published courses, as `{ [courseId]: n }`
+ * (zero counts omitted). "Unread" = posted after the later of when the learner last opened the
+ * course's announcements and when they enrolled, so a new learner gets no backlog badge.
+ */
+export async function unreadAnnouncements(req: Request, res: Response) {
+  const user = await User.findById(req.user!.id).select("enrolledCourses enrollments announcementsSeen");
+  const courses = await Course.find({ _id: { $in: user?.enrolledCourses ?? [] }, status: "published" }).select("_id");
+  const stamp = (list: { course: Types.ObjectId; at: Date }[] | undefined, id: unknown) =>
+    list?.find((e) => String(e.course) === String(id))?.at.getTime() ?? 0;
+  const entries = await Promise.all(courses.map(async (c) => {
+    const since = new Date(Math.max(stamp(user?.announcementsSeen, c._id), stamp(user?.enrollments, c._id)));
+    return [String(c._id), await Announcement.countDocuments({ course: c._id, createdAt: { $gt: since } })] as const;
+  }));
+  res.json({ success: true, unread: Object.fromEntries(entries.filter(([, n]) => n > 0)) });
 }

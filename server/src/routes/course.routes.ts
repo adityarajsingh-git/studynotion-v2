@@ -6,7 +6,7 @@ import {
   getAnalytics, getRoster, getWishlist, saveToWishlist, removeFromWishlist,
 } from "../controllers/course.controller";
 import { reviewInbox, listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
-import { listAnnouncements, createAnnouncement, deleteAnnouncement } from "../controllers/announcement.controller";
+import { listAnnouncements, createAnnouncement, deleteAnnouncement, markAnnouncementsSeen, unreadAnnouncements } from "../controllers/announcement.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -19,6 +19,7 @@ r.get("/mine", requireAuth, requireRole("instructor"), asyncHandler(getMyCourses
 // Two path segments, so "/:id" can't swallow it, but keep it with the other fixed paths.
 r.get("/progress/mine", requireAuth, asyncHandler(getMyProgress));
 r.get("/wishlist/mine", requireAuth, asyncHandler(getWishlist));
+r.get("/announcements/unread", requireAuth, asyncHandler(unreadAnnouncements));
 r.get("/overview/mine", requireAuth, requireRole("instructor"), asyncHandler(getOverview));
 r.get("/reviews/inbox", requireAuth, requireRole("instructor"), asyncHandler(reviewInbox));
 r.get("/:id", optionalAuth, asyncHandler(getCourse));
@@ -72,6 +73,7 @@ r.delete("/:id/reviews/:reviewId/reply", requireAuth, asyncHandler(deleteReply))
 
 // ——— Announcements (owner posts; owner + enrolled learners read; enforced in the controller) ———
 r.get("/:id/announcements", requireAuth, asyncHandler(listAnnouncements));
+r.put("/:id/announcements/seen", requireAuth, asyncHandler(markAnnouncementsSeen));
 r.post("/:id/announcements", requireAuth, requireRole("instructor"), asyncHandler(createAnnouncement));
 r.delete("/:id/announcements/:announcementId", requireAuth, requireRole("instructor"), asyncHandler(deleteAnnouncement));
 export default r;
