@@ -96,7 +96,7 @@ Learner experience
 Instructor tools
 - [x] Course analytics shows enrolment trend for a chosen range (`?days=7|30|90`, kept in the URL, compared with the previous period)
 - [x] Roster shows each learner's last activity date, sorts quietest first and filters "stalled" learners (`User.activity` per-course stamp; `sort=activity`, `inactive=N`)
-- [ ] Draft course preview banner and "Copy share link" for the owner
+- [x] Owner panel on the course page: draft shows a publish-readiness checklist (lessons, lesson content, description length) with a Publish button; published shows Copy share link and Unpublish (client-only, uses `PATCH /courses/:id`; the preview itself already shipped as "Preview lessons")
 
 Reliability and accessibility
 - [ ] Server test suite is flaky (see above; 2026-12-27: two more transient failures in full runs — one a 404 in the lessons reorder test — all green on rerun): find the cause in `tests/setup.ts` / vitest pool config

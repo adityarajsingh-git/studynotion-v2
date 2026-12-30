@@ -86,6 +86,25 @@ describe("CourseDetails", () => {
     expect(screen.queryByRole("button", { name: /Enroll/i })).not.toBeInTheDocument();
   });
 
+  it("lets the owner publish from the course page without a reload", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({
+      course: aCourse({ _id: "c1", status: "draft", instructor: { _id: "i1", name: "Me" } }),
+    });
+    vi.spyOn(api, "updateCourse").mockResolvedValue({ course: aCourse({ _id: "c1", status: "published" }) });
+    renderDetails(makeStore({ user: aUser({ id: "i1", role: "instructor" }), booted: true }));
+    await userEvent.click(await screen.findByRole("button", { name: "Publish course" }));
+    expect(await screen.findByRole("button", { name: "Copy share link" })).toBeInTheDocument();
+    // The page keeps its own populated copy, so the owner view survives the status change.
+    expect(screen.getByRole("link", { name: "Edit course" })).toBeInTheDocument();
+  });
+
+  it("does not show owner tools to learners", async () => {
+    vi.spyOn(api, "course").mockResolvedValue({ course: aCourse({ instructor: { _id: "i1", name: "Someone" } }) });
+    renderDetails(makeStore({ user: aUser({ id: "i2" }), booted: true }));
+    await screen.findByRole("button", { name: "Enroll" });
+    expect(screen.queryByRole("region", { name: "Owner tools" })).not.toBeInTheDocument();
+  });
+
   it("still offers Enroll to a different instructor", async () => {
     vi.spyOn(api, "course").mockResolvedValue({
       course: aCourse({ instructor: { _id: "i1", name: "Someone" } }),

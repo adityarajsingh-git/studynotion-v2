@@ -8,6 +8,7 @@ import { AppDispatch, RootState } from "../store/store";
 import { refreshUser } from "../store/authSlice";
 import Announcements from "../components/Announcements";
 import Reviews from "../components/Reviews";
+import OwnerPanel from "../components/OwnerPanel";
 import MoreFromInstructor from "../components/MoreFromInstructor";
 
 export default function CourseDetails() {
@@ -208,6 +209,7 @@ export default function CourseDetails() {
             </>
           : <span className="text-sm">Log in to enroll.</span>}
       </div>
+      {isOwner && <OwnerPanel course={course} onStatus={(status) => setCourse((c) => c && { ...c, status })} />}
       {msg && <p className="mt-4 text-sm text-amber">{msg}</p>}
 
       <h2 className="mt-12 text-xl font-bold text-cream">What's inside</h2>
