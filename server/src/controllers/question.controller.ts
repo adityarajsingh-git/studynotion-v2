@@ -120,3 +120,30 @@ export async function deleteAnswer(req: Request, res: Response) {
   if (!q) return notFound(res, "Question");
   res.json({ success: true, question: serialize(q, ctx.course, req.user!.id) });
 }
+
+/**
+ * Instructor inbox: questions on all of the caller's own courses, newest first, each with its course.
+ * Drafts are included — an owner can answer on their own draft. `unanswered` is the total waiting, regardless of the filter.
+ */
+export async function questionInbox(req: Request, res: Response) {
+  const page = positiveInt(req.query.page) ?? 1;
+  const limit = Math.min(positiveInt(req.query.limit) ?? DEFAULT_LIMIT, MAX_LIMIT);
+  if (Number.isNaN(page) || Number.isNaN(limit)) return bad(res, "Invalid page or limit");
+  const courses = await Course.find({ instructor: req.user!.id }).select("title lessons");
+  const ids = courses.map((c) => c._id);
+  const byId = new Map(courses.map((c) => [String(c._id), c]));
+  const filter = { course: { $in: ids }, ...(req.query.unanswered === "1" ? { answer: { $exists: false } } : {}) };
+  const [total, unanswered, rows] = await Promise.all([
+    Question.countDocuments(filter),
+    Question.countDocuments({ course: { $in: ids }, answer: { $exists: false } }),
+    Question.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).populate("author", "name"),
+  ]);
+  res.json({
+    success: true,
+    questions: rows.map((q) => {
+      const c = byId.get(String(q.course))!;
+      return { ...serialize(q, c, req.user!.id), course: { _id: c._id, title: c.title } };
+    }),
+    unanswered, page, limit, total, hasMore: page * limit < total,
+  });
+}

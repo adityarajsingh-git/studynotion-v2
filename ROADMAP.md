@@ -107,8 +107,9 @@ Reliability and accessibility
 Learner experience
 - [x] Course Q&A: enrolled learners ask (optionally about a lesson), owner answers / edits / removes answers and can moderate; `/courses/:id/questions` page with unanswered filter + paging, linked from the course page and instructor dashboard (`GET/POST /courses/:id/questions`, `DELETE .../:questionId`, `PUT/DELETE .../:questionId/answer`)
 - [ ] Learner sees "answered" badges: a dashboard indicator when the instructor answered one of their questions since they last looked
-- [ ] Instructor sees an unanswered-questions count per course on dashboard cards and a cross-course questions inbox (like the review inbox)
-- [ ] Question links from the lesson player pre-select the current lesson
+- [x] Instructor questions inbox at `/instructor/questions` across own courses (defaults to unanswered, inline answer / edit / remove, paged; `GET /courses/questions/inbox`), linked from the dashboard
+- [ ] Unanswered-questions count per course on instructor dashboard cards
+- [x] "Ask about this lesson" link in the player pre-selects the lesson on the questions page (`?lesson=`)
 
 ## Backlog (refreshed 2026-12-24)
 Learner experience (notes)

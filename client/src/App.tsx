@@ -21,6 +21,7 @@ const Player = lazy(() => import("./pages/Player"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Certificate = lazy(() => import("./pages/Certificate"));
 const MyLearning = lazy(() => import("./pages/MyLearning"));
+const QuestionInbox = lazy(() => import("./pages/QuestionInbox"));
 const Questions = lazy(() => import("./pages/Questions"));
 const Updates = lazy(() => import("./pages/Updates"));
 const Notes = lazy(() => import("./pages/Notes"));
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/instructor/courses/:id/analytics" element={<ProtectedRoute role="instructor"><Analytics /></ProtectedRoute>} />
           <Route path="/instructor/courses/:id/roster" element={<ProtectedRoute role="instructor"><Roster /></ProtectedRoute>} />
           <Route path="/instructor/reviews" element={<ProtectedRoute role="instructor"><ReviewInbox /></ProtectedRoute>} />
+          <Route path="/instructor/questions" element={<ProtectedRoute role="instructor"><QuestionInbox /></ProtectedRoute>} />
           <Route path="/instructor/categories" element={<ProtectedRoute role="instructor"><Categories /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>

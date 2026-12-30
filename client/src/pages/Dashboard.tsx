@@ -152,6 +152,9 @@ function InstructorCourses() {
           <Link to="/instructor/reviews" className="text-sm text-amber hover:underline">
             Reviews
           </Link>
+          <Link to="/instructor/questions" className="text-sm text-amber hover:underline">
+            Questions
+          </Link>
           <Link to="/instructor/categories" className="text-sm text-amber hover:underline">
             Manage categories
           </Link>

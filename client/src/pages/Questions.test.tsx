@@ -110,3 +110,14 @@ describe("Questions page", () => {
     expect(spy).toHaveBeenLastCalledWith("c1", { unanswered: true });
   });
 });
+
+describe("Questions page lesson preselect", () => {
+  it("starts the ask form on the lesson from ?lesson=", async () => {
+    vi.spyOn(api, "questions").mockResolvedValue(list([]));
+    renderWithProviders(
+      <Routes><Route path="/courses/:id/questions" element={<Questions />} /></Routes>,
+      { store: makeStore({ user: aUser(), booted: true }), route: "/courses/c1/questions?lesson=l1" },
+    );
+    expect(await screen.findByLabelText("About lesson (optional)")).toHaveValue("l1");
+  });
+});

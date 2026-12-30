@@ -106,6 +106,8 @@ export interface QuestionList {
   questions: ApiQuestion[]; lessons: { _id: string; title: string }[]; isOwner: boolean;
   unanswered: number; page: number; total: number; hasMore: boolean;
 }
+export interface InboxQuestion extends ApiQuestion { course: { _id: string; title: string } }
+export interface QuestionInbox { questions: InboxQuestion[]; unanswered: number; page: number; total: number; hasMore: boolean }
 export interface AnnouncementList { announcements: ApiAnnouncement[]; page: number; total: number; hasMore: boolean }
 
 /** Body for POST /courses — the server's required create fields. */
@@ -237,6 +239,13 @@ export const api = {
     if (o.unanswered) p.set("unanswered", "1");
     const qs = p.toString();
     return request<QuestionList>(`/courses/${id}/questions${qs ? `?${qs}` : ""}`);
+  },
+  questionInbox: (o: { unanswered?: boolean; page?: number } = {}) => {
+    const p = new URLSearchParams();
+    if (o.page && o.page > 1) p.set("page", String(o.page));
+    if (o.unanswered) p.set("unanswered", "1");
+    const qs = p.toString();
+    return request<QuestionInbox>(`/courses/questions/inbox${qs ? `?${qs}` : ""}`);
   },
   askQuestion: (id: string, body: { body: string; lessonId?: string }) =>
     request<{ question: ApiQuestion }>(`/courses/${id}/questions`, { method: "POST", body: JSON.stringify(body) }),

@@ -7,7 +7,7 @@ import {
 } from "../controllers/course.controller";
 import { reviewInbox, listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
 import { listAnnouncements, createAnnouncement, deleteAnnouncement, markAnnouncementsSeen, unreadAnnouncements, announcementFeed } from "../controllers/announcement.controller";
-import { listQuestions, askQuestion, deleteQuestion, answerQuestion, deleteAnswer } from "../controllers/question.controller";
+import { questionInbox, listQuestions, askQuestion, deleteQuestion, answerQuestion, deleteAnswer } from "../controllers/question.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -24,6 +24,7 @@ r.get("/announcements/feed", requireAuth, asyncHandler(announcementFeed));
 r.get("/announcements/unread", requireAuth, asyncHandler(unreadAnnouncements));
 r.get("/overview/mine", requireAuth, requireRole("instructor"), asyncHandler(getOverview));
 r.get("/reviews/inbox", requireAuth, requireRole("instructor"), asyncHandler(reviewInbox));
+r.get("/questions/inbox", requireAuth, requireRole("instructor"), asyncHandler(questionInbox));
 r.get("/:id", optionalAuth, asyncHandler(getCourse));
 r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
 // Role gate first (any instructor), then the controller's ownership check

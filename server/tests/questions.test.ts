@@ -109,3 +109,36 @@ describe("course Q&A", () => {
     expect(await Question.countDocuments({ course: course._id })).toBe(0);
   });
 });
+
+describe("instructor question inbox", () => {
+  const inbox = "/api/v2/courses/questions/inbox";
+
+  it("lists questions across the caller's courses only, with course titles and an unanswered total", async () => {
+    const a = await seed();
+    const b = await seed();
+    const la = await enrolled(a.course._id);
+    const lb = await enrolled(b.course._id);
+    const q = (await ask(a.url, la.token, { body: "for A", lessonId: String(a.course.lessons[0]._id) })).body.question;
+    await ask(a.url, la.token, { body: "second for A" });
+    await ask(b.url, lb.token, { body: "for B" });
+    await request(app).put(`${a.url}/${q._id}/answer`).set(auth(a.owner.token)).send({ text: "done" });
+    const all = await request(app).get(inbox).set(auth(a.owner.token));
+    expect(all.body.questions.map((x: any) => x.body)).toEqual(["second for A", "for A"]);
+    expect(all.body.questions[0].course).toMatchObject({ title: "A Test Course" });
+    expect(all.body.questions[1].lesson.title).toBe("Lesson 1");
+    expect(all.body).toMatchObject({ total: 2, unanswered: 1 });
+    const open = await request(app).get(`${inbox}?unanswered=1`).set(auth(a.owner.token));
+    expect(open.body.questions.map((x: any) => x.body)).toEqual(["second for A"]);
+    expect(open.body.total).toBe(1);
+  });
+
+  it("is instructor-only, empty for a new instructor, and validates paging", async () => {
+    const learner = await makeUser(app);
+    const fresh = await makeUser(app, { role: "instructor" });
+    expect((await request(app).get(inbox)).status).toBe(401);
+    expect((await request(app).get(inbox).set(auth(learner.token))).status).toBe(403);
+    const res = await request(app).get(inbox).set(auth(fresh.token));
+    expect(res.body).toMatchObject({ questions: [], total: 0, unanswered: 0, hasMore: false });
+    expect((await request(app).get(`${inbox}?limit=x`).set(auth(fresh.token))).status).toBe(400);
+  });
+});

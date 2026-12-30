@@ -142,6 +142,7 @@ export default function Player() {
           <p className="mt-3 text-sm">{progress.completed} of {progress.total} done · {progress.percent}%</p>
         )}
         {progress && <Link to={`/courses/${course._id}/notes`} className="mt-1 inline-block text-sm text-cream hover:text-amber">My notes</Link>}
+        {progress && <Link to={`/courses/${course._id}/questions${lessonId ? `?lesson=${lessonId}` : ""}`} className="mt-1 block text-sm text-cream hover:text-amber">Ask about this lesson</Link>}
         <nav aria-label="Lessons" className="mt-3">
           <ol className="space-y-1">
             {lessons.map((l, i) => (

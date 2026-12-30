@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiQuestion, QuestionList } from "../lib/api";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
@@ -7,8 +7,8 @@ const btn = "rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink hover:
 const field = "mt-1 w-full rounded-xl border border-edge bg-cream/5 px-3 py-2 text-cream";
 
 /** One question with its answer. The owner can answer/edit/remove; the asker or owner can delete the question. */
-function QuestionItem({ q, isOwner, onChange, onDelete, courseId }: {
-  q: ApiQuestion; isOwner: boolean; courseId: string; onChange: (q: ApiQuestion) => void; onDelete: (id: string) => void;
+export function QuestionItem({ q, isOwner, onChange, onDelete, courseId, course }: {
+  q: ApiQuestion; course?: { _id: string; title: string }; isOwner: boolean; courseId: string; onChange: (q: ApiQuestion) => void; onDelete: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(q.answer?.text ?? "");
@@ -29,6 +29,7 @@ function QuestionItem({ q, isOwner, onChange, onDelete, courseId }: {
     <li className="rounded-xl border border-edge bg-panel px-4 py-3 text-sm">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs">
+          {course && <Link to={`/courses/${course._id}`} className="mr-2 font-semibold text-amber hover:underline">{course.title}</Link>}
           {q.author.name}{q.lesson && <> · on <span className="text-cream">{q.lesson.title}</span></>}
         </span>
         <time dateTime={q.createdAt} className="text-xs">{new Date(q.createdAt).toLocaleDateString()}</time>
@@ -86,7 +87,9 @@ export default function Questions() {
   const [attempt, setAttempt] = useState(0);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [body, setBody] = useState("");
-  const [lessonId, setLessonId] = useState("");
+  // "?lesson=" comes from the player so the ask form starts on the lesson being watched.
+  const [params] = useSearchParams();
+  const [lessonId, setLessonId] = useState(params.get("lesson") ?? "");
   const [asking, setAsking] = useState(false);
   const [formErr, setFormErr] = useState("");
 
