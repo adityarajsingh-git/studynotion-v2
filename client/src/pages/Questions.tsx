@@ -86,6 +86,7 @@ export default function Questions() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [onlyMine, setOnlyMine] = useState(false);
   const [body, setBody] = useState("");
   // "?lesson=" comes from the player so the ask form starts on the lesson being watched.
   const [params] = useSearchParams();
@@ -96,11 +97,11 @@ export default function Questions() {
   useEffect(() => {
     let stale = false;
     setData(null); setErr("");
-    api.questions(id, { unanswered: onlyOpen })
+    api.questions(id, { unanswered: onlyOpen, mine: onlyMine })
       .then((d) => { if (!stale) setData(d); })
       .catch((e) => { if (!stale) setErr(e.message); });
     return () => { stale = true; };
-  }, [id, onlyOpen, attempt]);
+  }, [id, onlyOpen, onlyMine, attempt]);
 
   // Opening the page counts as reading the answers; clears the dashboard badge. Best effort.
   useEffect(() => { api.markQuestionsSeen(id).catch(() => {}); }, [id]);
@@ -125,7 +126,7 @@ export default function Questions() {
     if (!data) return;
     setMoreErr(""); setLoadingMore(true);
     try {
-      const d = await api.questions(id, { page: data.page + 1, unanswered: onlyOpen });
+      const d = await api.questions(id, { page: data.page + 1, unanswered: onlyOpen, mine: onlyMine });
       setData((prev) => prev && { ...d, questions: [...prev.questions, ...d.questions.filter((q) => !prev.questions.some((p) => p._id === q._id))] });
     } catch {
       setMoreErr("Couldn't load more questions.");
@@ -187,6 +188,12 @@ export default function Questions() {
 
           <div className="mt-6 flex items-center justify-between gap-3 text-sm">
             <span role="status">{data.unanswered} unanswered</span>
+            {!data.isOwner && (
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="h-4 w-4 accent-amber" />
+                My questions
+              </label>
+            )}
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="h-4 w-4 accent-amber" />
               Unanswered only
@@ -195,7 +202,7 @@ export default function Questions() {
 
           {data.questions.length === 0 ? (
             <p className="mt-4 text-sm">
-              {onlyOpen ? "Nothing waiting for an answer." : data.isOwner ? "No questions yet — learners' questions will show up here." : "No questions yet — be the first to ask."}
+              {onlyMine ? "You haven't asked anything here yet." : onlyOpen ? "Nothing waiting for an answer." : data.isOwner ? "No questions yet — learners' questions will show up here." : "No questions yet — be the first to ask."}
             </p>
           ) : (
             <ul className="mt-4 space-y-3">

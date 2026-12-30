@@ -20,6 +20,17 @@ const list = (rows: ApiQuestion[], o: Partial<QuestionList> = {}): QuestionList 
 });
 
 describe("Questions page", () => {
+  it("lets a learner narrow to their own questions", async () => {
+    const spy = vi.spyOn(api, "questions").mockResolvedValue(list([q("a", { mine: true })]));
+    vi.spyOn(api, "markQuestionsSeen").mockResolvedValue({ success: true });
+    render();
+    const box = await screen.findByLabelText("My questions");
+    spy.mockResolvedValue(list([]));
+    await userEvent.click(box);
+    expect(spy).toHaveBeenLastCalledWith("c1", { unanswered: false, mine: true });
+    expect(await screen.findByText("You haven't asked anything here yet.")).toBeInTheDocument();
+  });
+
   it("marks the Q&A as seen on open, and a failed mark does not break the page", async () => {
     vi.spyOn(api, "questions").mockResolvedValue(list([q("a")]));
     const seen = vi.spyOn(api, "markQuestionsSeen").mockRejectedValue(new Error("down"));
@@ -115,7 +126,7 @@ describe("Questions page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show older questions" }));
     expect(await screen.findByText("Question b")).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText("Unanswered only"));
-    expect(spy).toHaveBeenLastCalledWith("c1", { unanswered: true });
+    expect(spy).toHaveBeenLastCalledWith("c1", { unanswered: true, mine: false });
   });
 });
 

@@ -54,7 +54,9 @@ export async function listQuestions(req: Request, res: Response) {
   const ctx = await courseFor(req, res, "member");
   if (!ctx) return;
   const unanswered = req.query.unanswered === "1";
-  const filter = { course: ctx.course._id, ...(unanswered ? { answer: { $exists: false } } : {}) };
+  // `mine=1` narrows to the caller's own questions (learners; for the owner it is simply empty).
+  const mine = req.query.mine === "1";
+  const filter = { course: ctx.course._id, ...(unanswered ? { answer: { $exists: false } } : {}), ...(mine ? { author: req.user!.id } : {}) };
   const [total, openCount, rows] = await Promise.all([
     Question.countDocuments(filter),
     Question.countDocuments({ course: ctx.course._id, answer: { $exists: false } }),

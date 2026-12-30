@@ -236,10 +236,11 @@ export const api = {
   deleteAnnouncement: (id: string, announcementId: string) =>
     request<{ success: true }>(`/courses/${id}/announcements/${announcementId}`, { method: "DELETE" }),
 
-  questions: (id: string, o: { page?: number; unanswered?: boolean } = {}) => {
+  questions: (id: string, o: { page?: number; unanswered?: boolean; mine?: boolean } = {}) => {
     const p = new URLSearchParams();
     if (o.page && o.page > 1) p.set("page", String(o.page));
     if (o.unanswered) p.set("unanswered", "1");
+    if (o.mine) p.set("mine", "1");
     const qs = p.toString();
     return request<QuestionList>(`/courses/${id}/questions${qs ? `?${qs}` : ""}`);
   },

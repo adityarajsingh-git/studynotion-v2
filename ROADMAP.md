@@ -109,6 +109,7 @@ Learner experience
 - [x] Learner sees "answered" badges on dashboard cards when the instructor answered one of their questions since they last opened the Q&A (`User.questionsSeen`, `GET /courses/questions/answered`, `PUT /courses/:id/questions/seen`)
 - [x] Instructor questions inbox at `/instructor/questions` across own courses (defaults to unanswered, inline answer / edit / remove, paged; `GET /courses/questions/inbox`), linked from the dashboard
 - [x] Unanswered-questions count per course on instructor dashboard cards, linking to the Q&A (`GET /courses/questions/open`)
+- [x] Q&A page: learners can narrow to "My questions" (`?mine=1`); the instructor dashboard's Questions link shows the total unanswered count
 - [x] "Ask about this lesson" link in the player pre-selects the lesson on the questions page (`?lesson=`)
 
 ## Backlog (refreshed 2026-12-24)

@@ -15,6 +15,12 @@ async function seed() {
   return { owner, course, learner, url: `${base}/${course._id}/questions` };
 }
 
+async function enrolledIn(url: string) {
+  const u = await makeUser(app);
+  await request(app).post(url.replace("/questions", "/enroll")).set(auth(u.token));
+  return u;
+}
+
 describe("question badges", () => {
   it("instructor sees unanswered counts per own course, zeros omitted, instructors only", async () => {
     const { owner, course, learner, url } = await seed();
@@ -56,5 +62,15 @@ describe("question badges", () => {
     const stranger = await makeUser(app);
     expect((await request(app).put(`${url}/seen`).set(auth(stranger.token))).status).toBe(403);
     expect((await request(app).put(`${url}/seen`)).status).toBe(401);
+  });
+
+  it("mine=1 lists only the caller's own questions", async () => {
+    const { learner, url } = await seed();
+    const other = await enrolledIn(url);
+    await request(app).post(url).set(auth(learner.token)).send({ body: "Mine" });
+    await request(app).post(url).set(auth(other.token)).send({ body: "Theirs" });
+    const res = await request(app).get(`${url}?mine=1`).set(auth(learner.token));
+    expect(res.body.questions.map((q: any) => q.body)).toEqual(["Mine"]);
+    expect(res.body.total).toBe(1);
   });
 });

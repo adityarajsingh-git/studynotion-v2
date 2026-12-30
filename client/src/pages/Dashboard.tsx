@@ -152,6 +152,8 @@ function InstructorCourses() {
     return () => { stale = true; };
   }, [attempt]);
 
+  const totalOpen = Object.values(openQs).reduce((a, b) => a + b, 0);
+
   return (
     <>
       <div className="mt-10 flex items-center justify-between">
@@ -161,7 +163,7 @@ function InstructorCourses() {
             Reviews
           </Link>
           <Link to="/instructor/questions" className="text-sm text-amber hover:underline">
-            Questions
+            Questions{totalOpen > 0 && ` (${totalOpen})`}
           </Link>
           <Link to="/instructor/categories" className="text-sm text-amber hover:underline">
             Manage categories

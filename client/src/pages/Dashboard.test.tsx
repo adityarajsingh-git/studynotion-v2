@@ -86,6 +86,8 @@ describe("Dashboard", () => {
     renderAs(instructor);
     expect(await screen.findByRole("link", { name: "2 unanswered questions" })).toHaveAttribute("href", "/courses/c1/questions");
     expect(screen.getByRole("link", { name: "1 unanswered question" })).toBeInTheDocument();
+    // The header link carries the total across courses.
+    expect(screen.getByRole("link", { name: "Questions (3)" })).toHaveAttribute("href", "/instructor/questions");
     open.mockRejectedValue(new Error("down"));
     cleanup();
     renderAs(instructor);
