@@ -241,6 +241,9 @@ function InstructorCourses() {
                   <Link to={`/instructor/courses/${c._id}/roster`} className="text-amber hover:underline">
                     Students
                   </Link>
+                  <Link to={`/courses/${c._id}/questions`} className="text-amber hover:underline">
+                    Questions
+                  </Link>
                   <Link to={`/instructor/courses/${c._id}/analytics`} className="text-amber hover:underline">
                     Analytics
                   </Link>

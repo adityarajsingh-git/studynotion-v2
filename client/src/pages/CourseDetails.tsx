@@ -174,6 +174,9 @@ export default function CourseDetails() {
               <Link to={`/courses/${course._id}/notes`} className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
                 My notes
               </Link>
+              <Link to={`/courses/${course._id}/questions`} className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
+                Questions
+              </Link>
               <Link to="/dashboard" className="rounded-xl border border-edge px-6 py-2.5 font-semibold text-cream hover:border-amber">
                 Go to dashboard
               </Link>

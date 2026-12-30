@@ -43,6 +43,7 @@ React 18 · TypeScript · Vite · Tailwind CSS · Redux Toolkit · React Router 
 - 🪪 Instructor profile — public `/instructors/:id` page with member-since, published-course stats, average rating and the instructor's courses; linked from the course byline
 - 📊 Instructor analytics — per course: enrolled, finishers, completion per lesson, rating histogram, enrolment trend over 7 / 30 / 90 days with a previous-period comparison
 - 👥 Student roster — per course: name, enrolment date, progress, last activity and completion date (no emails), with name search, sorting (incl. quietest first), a "stalled 14+ days" filter and paging
+- ❓ Course Q&A — enrolled learners ask questions (optionally about one lesson); the instructor answers, edits or removes answers, and filters to unanswered
 - 📣 Unread announcements — enrolled learners see a "N new announcements" badge on dashboard cards until they open the course's announcements; an Updates page merges announcements from all enrolled courses
 - 🌱 Seed script — demo instructor + student, categories and courses in one command
 
@@ -136,6 +137,7 @@ All routes live under `/api/v2`. Every response is `{ success, ... }` or
 | Course builder | 🔒🧑‍🏫 `GET /courses/mine` · `POST /courses` · `PATCH/DELETE /courses/:id` · `POST /courses/:id/duplicate` · `PATCH /courses/bulk/status` |
 | Lessons | 🔒🧑‍🏫 `POST /courses/:id/lessons` · `PATCH /courses/:id/lessons/reorder` · `PATCH/DELETE /courses/:id/lessons/:lessonId` |
 | Instructor profile | `GET /instructors/:id` (public; name, join date, aggregates over published courses) |
+| Q&A | 🔒 `GET/POST /courses/:id/questions` (ask: enrolled learners; `?unanswered=1`, paged) · `DELETE /courses/:id/questions/:questionId` (asker or owner) · `PUT/DELETE /courses/:id/questions/:questionId/answer` (🧑‍🏫 owner) |
 | Announcements | 🔒 `GET/POST /courses/:id/announcements` (post: 🧑‍🏫 owner) · `DELETE /courses/:id/announcements/:announcementId` · `PUT /courses/:id/announcements/seen` · `GET /courses/announcements/unread` · `GET /courses/announcements/feed` |
 | Instructor insight | 🔒🧑‍🏫 `GET /courses/overview/mine` · `GET /courses/:id/roster` · `GET /courses/:id/analytics` |
 
@@ -158,8 +160,8 @@ reporting them as undated.
 ## Tests
 
 ```bash
-cd server && npm test     # 221 API tests — real routes against an in-memory MongoDB
-cd client && npm test     # 292 tests — store, components, pages (Vitest + Testing Library)
+cd server && npm test     # 244 API tests — real routes against an in-memory MongoDB
+cd client && npm test     # 327 tests — store, components, pages (Vitest + Testing Library)
 ```
 
 The server suite boots a throwaway `mongodb-memory-server` per run and drives the

@@ -103,6 +103,13 @@ Reliability and accessibility
 - [x] Skip-to-content link and a global keyboard focus ring for links and buttons (inputs already highlight their border)
 - [x] Notes search results paged (`page`/`limit`, exact `total`, "Show more notes") instead of capped at 100
 
+## Next slices (refreshed 2026-12-30)
+Learner experience
+- [x] Course Q&A: enrolled learners ask (optionally about a lesson), owner answers / edits / removes answers and can moderate; `/courses/:id/questions` page with unanswered filter + paging, linked from the course page and instructor dashboard (`GET/POST /courses/:id/questions`, `DELETE .../:questionId`, `PUT/DELETE .../:questionId/answer`)
+- [ ] Learner sees "answered" badges: a dashboard indicator when the instructor answered one of their questions since they last looked
+- [ ] Instructor sees an unanswered-questions count per course on dashboard cards and a cross-course questions inbox (like the review inbox)
+- [ ] Question links from the lesson player pre-select the current lesson
+
 ## Backlog (refreshed 2026-12-24)
 Learner experience (notes)
 - [x] Learner keeps private notes per lesson: note box under the lesson in the player (save / delete, unsaved-changes warning, load and save errors with Retry) and a `/courses/:id/notes` page listing all notes in lesson order (`GET /courses/:id/notes`, `GET/PUT/DELETE /courses/:id/lessons/:lessonId/note`; enrolled learners only; removed with the lesson or the account)

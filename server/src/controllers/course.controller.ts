@@ -4,6 +4,7 @@ import { Category } from "../models/Category";
 import { Course, ICourse, ILesson } from "../models/Course";
 import { User } from "../models/User";
 import { Review } from "../models/Review";
+import { Question } from "../models/Question";
 import { Announcement } from "../models/Announcement";
 import { Note } from "../models/Note";
 import { stampCourse } from "../utils/stamp";
@@ -401,6 +402,7 @@ export async function deleteCourse(req: Request, res: Response) {
   await course.deleteOne();
   await Review.deleteMany({ course: course._id });
   await Announcement.deleteMany({ course: course._id });
+  await Question.deleteMany({ course: course._id });
   res.json({ success: true, message: "Course deleted" });
 }
 

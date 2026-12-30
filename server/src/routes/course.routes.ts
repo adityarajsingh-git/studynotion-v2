@@ -7,6 +7,7 @@ import {
 } from "../controllers/course.controller";
 import { reviewInbox, listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
 import { listAnnouncements, createAnnouncement, deleteAnnouncement, markAnnouncementsSeen, unreadAnnouncements, announcementFeed } from "../controllers/announcement.controller";
+import { listQuestions, askQuestion, deleteQuestion, answerQuestion, deleteAnswer } from "../controllers/question.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -77,4 +78,11 @@ r.get("/:id/announcements", requireAuth, asyncHandler(listAnnouncements));
 r.put("/:id/announcements/seen", requireAuth, asyncHandler(markAnnouncementsSeen));
 r.post("/:id/announcements", requireAuth, requireRole("instructor"), asyncHandler(createAnnouncement));
 r.delete("/:id/announcements/:announcementId", requireAuth, requireRole("instructor"), asyncHandler(deleteAnnouncement));
+
+// ——— Q&A (learners ask, owner answers; membership enforced in the controller) ———
+r.get("/:id/questions", requireAuth, asyncHandler(listQuestions));
+r.post("/:id/questions", requireAuth, asyncHandler(askQuestion));
+r.delete("/:id/questions/:questionId", requireAuth, asyncHandler(deleteQuestion));
+r.put("/:id/questions/:questionId/answer", requireAuth, requireRole("instructor"), asyncHandler(answerQuestion));
+r.delete("/:id/questions/:questionId/answer", requireAuth, requireRole("instructor"), asyncHandler(deleteAnswer));
 export default r;

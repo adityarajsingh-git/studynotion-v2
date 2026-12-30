@@ -98,6 +98,14 @@ export interface ReviewList extends ReviewSummary { reviews: ApiReview[]; mine: 
 export interface ApiAnnouncement { _id: string; title: string; body: string; createdAt: string }
 export interface FeedAnnouncement extends ApiAnnouncement { course: { _id: string; title: string }; unread: boolean }
 export interface AnnouncementFeed { announcements: FeedAnnouncement[]; page: number; total: number; hasMore: boolean }
+export interface ApiQuestion {
+  _id: string; body: string; createdAt: string; author: { name: string }; mine: boolean;
+  lesson: { _id: string; title: string } | null; answer: { text: string; at: string } | null;
+}
+export interface QuestionList {
+  questions: ApiQuestion[]; lessons: { _id: string; title: string }[]; isOwner: boolean;
+  unanswered: number; page: number; total: number; hasMore: boolean;
+}
 export interface AnnouncementList { announcements: ApiAnnouncement[]; page: number; total: number; hasMore: boolean }
 
 /** Body for POST /courses — the server's required create fields. */
@@ -222,6 +230,20 @@ export const api = {
     request<{ announcement: ApiAnnouncement }>(`/courses/${id}/announcements`, { method: "POST", body: JSON.stringify(body) }),
   deleteAnnouncement: (id: string, announcementId: string) =>
     request<{ success: true }>(`/courses/${id}/announcements/${announcementId}`, { method: "DELETE" }),
+
+  questions: (id: string, o: { page?: number; unanswered?: boolean } = {}) => {
+    const p = new URLSearchParams();
+    if (o.page && o.page > 1) p.set("page", String(o.page));
+    if (o.unanswered) p.set("unanswered", "1");
+    const qs = p.toString();
+    return request<QuestionList>(`/courses/${id}/questions${qs ? `?${qs}` : ""}`);
+  },
+  askQuestion: (id: string, body: { body: string; lessonId?: string }) =>
+    request<{ question: ApiQuestion }>(`/courses/${id}/questions`, { method: "POST", body: JSON.stringify(body) }),
+  deleteQuestion: (id: string, qid: string) => request<{ success: true }>(`/courses/${id}/questions/${qid}`, { method: "DELETE" }),
+  answerQuestion: (id: string, qid: string, text: string) =>
+    request<{ question: ApiQuestion }>(`/courses/${id}/questions/${qid}/answer`, { method: "PUT", body: JSON.stringify({ text }) }),
+  deleteAnswer: (id: string, qid: string) => request<{ question: ApiQuestion }>(`/courses/${id}/questions/${qid}/answer`, { method: "DELETE" }),
 
   roster: (id: string, o: { q?: string; sort?: RosterSort; inactive?: number; page?: number; limit?: number } = {}) => {
     const p = new URLSearchParams();
