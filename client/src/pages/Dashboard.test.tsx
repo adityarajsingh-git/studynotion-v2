@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dashboard from "./Dashboard";
 import { api } from "../lib/api";
@@ -70,6 +70,27 @@ describe("Dashboard", () => {
     unread.mockRejectedValue(new Error("down"));
     renderAs(withCourses);
     expect(await screen.findAllByText("React from Zero")).not.toHaveLength(0);
+  });
+
+  it("badges courses with newly answered questions, linking to the Q&A page", async () => {
+    vi.spyOn(api, "myProgress").mockResolvedValue({ progress: {} });
+    vi.spyOn(api, "answeredQuestions").mockResolvedValue({ answered: { c1: 1, c2: 3 } });
+    renderAs(withCourses);
+    expect(await screen.findByRole("link", { name: "1 answer to your questions" })).toHaveAttribute("href", "/courses/c1/questions");
+    expect(screen.getByRole("link", { name: "3 answers to your questions" })).toBeInTheDocument();
+  });
+
+  it("shows unanswered question counts on instructor cards and survives a failed call", async () => {
+    vi.spyOn(api, "myCourses").mockResolvedValue({ courses: MINE });
+    const open = vi.spyOn(api, "openQuestions").mockResolvedValue({ open: { c1: 2, c2: 1 } });
+    renderAs(instructor);
+    expect(await screen.findByRole("link", { name: "2 unanswered questions" })).toHaveAttribute("href", "/courses/c1/questions");
+    expect(screen.getByRole("link", { name: "1 unanswered question" })).toBeInTheDocument();
+    open.mockRejectedValue(new Error("down"));
+    cleanup();
+    renderAs(instructor);
+    expect(await screen.findByText("React from Zero")).toBeInTheDocument();
+    expect(screen.queryByText(/unanswered question/)).not.toBeInTheDocument();
   });
 
   it("shows a progress bar per course from one batch call", async () => {

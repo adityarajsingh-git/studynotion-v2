@@ -7,7 +7,7 @@ import {
 } from "../controllers/course.controller";
 import { reviewInbox, listReviews, upsertReview, deleteReview, replyToReview, deleteReply } from "../controllers/review.controller";
 import { listAnnouncements, createAnnouncement, deleteAnnouncement, markAnnouncementsSeen, unreadAnnouncements, announcementFeed } from "../controllers/announcement.controller";
-import { questionInbox, listQuestions, askQuestion, deleteQuestion, answerQuestion, deleteAnswer } from "../controllers/question.controller";
+import { questionInbox, openQuestionCounts, answeredQuestionCounts, markQuestionsSeen, listQuestions, askQuestion, deleteQuestion, answerQuestion, deleteAnswer } from "../controllers/question.controller";
 import { getNote, saveNote, deleteNote, listNotes } from "../controllers/note.controller";
 import { requireAuth, requireRole, optionalAuth } from "../middleware/auth";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -24,6 +24,8 @@ r.get("/announcements/feed", requireAuth, asyncHandler(announcementFeed));
 r.get("/announcements/unread", requireAuth, asyncHandler(unreadAnnouncements));
 r.get("/overview/mine", requireAuth, requireRole("instructor"), asyncHandler(getOverview));
 r.get("/reviews/inbox", requireAuth, requireRole("instructor"), asyncHandler(reviewInbox));
+r.get("/questions/open", requireAuth, requireRole("instructor"), asyncHandler(openQuestionCounts));
+r.get("/questions/answered", requireAuth, asyncHandler(answeredQuestionCounts));
 r.get("/questions/inbox", requireAuth, requireRole("instructor"), asyncHandler(questionInbox));
 r.get("/:id", optionalAuth, asyncHandler(getCourse));
 r.post("/", requireAuth, requireRole("instructor"), asyncHandler(createCourse));
@@ -82,6 +84,7 @@ r.delete("/:id/announcements/:announcementId", requireAuth, requireRole("instruc
 
 // ——— Q&A (learners ask, owner answers; membership enforced in the controller) ———
 r.get("/:id/questions", requireAuth, asyncHandler(listQuestions));
+r.put("/:id/questions/seen", requireAuth, asyncHandler(markQuestionsSeen));
 r.post("/:id/questions", requireAuth, asyncHandler(askQuestion));
 r.delete("/:id/questions/:questionId", requireAuth, asyncHandler(deleteQuestion));
 r.put("/:id/questions/:questionId/answer", requireAuth, requireRole("instructor"), asyncHandler(answerQuestion));

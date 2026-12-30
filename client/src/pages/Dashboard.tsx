@@ -85,6 +85,7 @@ function OverviewStrip({ refresh }: { refresh: number }) {
 function InstructorCourses() {
   const [courses, setCourses] = useState<ApiCourse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [openQs, setOpenQs] = useState<Record<string, number>>({});
   const [attempt, setAttempt] = useState(0);
   const [duplicating, setDuplicating] = useState<string | null>(null);
   const [dupError, setDupError] = useState("");
@@ -134,6 +135,13 @@ function InstructorCourses() {
       setBulkBusy(false);
     }
   }
+
+  // Decoration only: a failure just means no "unanswered" badges.
+  useEffect(() => {
+    let stale = false;
+    api.openQuestions().then((d) => { if (!stale) setOpenQs(d.open); }).catch(() => {});
+    return () => { stale = true; };
+  }, [attempt]);
 
   useEffect(() => {
     let stale = false;
@@ -236,6 +244,12 @@ function InstructorCourses() {
                 </div>
                 <StatusBadge status={c.status} />
               </div>
+              {openQs[c._id] > 0 && (
+                <Link to={`/courses/${c._id}/questions`}
+                  className="mt-2 inline-block rounded-full bg-amber px-2 py-0.5 text-xs font-semibold text-ink hover:bg-amber/90">
+                  {openQs[c._id]} unanswered {openQs[c._id] === 1 ? "question" : "questions"}
+                </Link>
+              )}
               <div className="mt-2 flex items-center justify-between text-sm">
                 <span className="text-muted">
                   {c.studentCount} {c.studentCount === 1 ? "student" : "students"} · {formatPrice(c.price)}
@@ -278,12 +292,14 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
   const [progress, setProgress] = useState<Record<string, { percent: number }>>({});
   const [progressFailed, setProgressFailed] = useState(false);
   const [unread, setUnread] = useState<Record<string, number>>({});
+  const [answered, setAnswered] = useState<Record<string, number>>({});
   const [attempt, setAttempt] = useState(0);
 
   // Decoration only: a failure just means no badges.
   useEffect(() => {
     if (enrolled.length === 0) return;
     let stale = false;
+    api.answeredQuestions().then((d) => { if (!stale) setAnswered(d.answered); }).catch(() => {});
     api.unreadAnnouncements().then((d) => { if (!stale) setUnread(d.unread); }).catch(() => {});
     return () => { stale = true; };
   }, [enrolled.length]);
@@ -331,6 +347,12 @@ function EnrolledCourses({ enrolled }: { enrolled: { _id: string; title: string;
                 <span className="mt-2 inline-block rounded-full bg-amber px-2 py-0.5 text-xs font-semibold text-ink">
                   {unread[c._id]} new {unread[c._id] === 1 ? "announcement" : "announcements"}
                 </span>
+              )}
+              {answered[c._id] > 0 && (
+                <Link to={`/courses/${c._id}/questions`}
+                  className="relative z-10 mt-2 ml-2 inline-block rounded-full bg-amber px-2 py-0.5 text-xs font-semibold text-ink hover:bg-amber/90">
+                  {answered[c._id]} {answered[c._id] === 1 ? "answer" : "answers"} to your questions
+                </Link>
               )}
               {progress[c._id] && (
                 <div className="mt-3">

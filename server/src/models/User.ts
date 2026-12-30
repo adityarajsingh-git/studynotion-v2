@@ -18,6 +18,8 @@ export interface IUser extends Document {
   activity: { course: Types.ObjectId; at: Date }[];
   /** When the learner last opened a course's announcements; the unread badge counts newer ones. */
   announcementsSeen: { course: Types.ObjectId; at: Date }[];
+  /** When the learner last opened a course's Q&A; the "answered" badge counts answers newer than this. */
+  questionsSeen: { course: Types.ObjectId; at: Date }[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +37,7 @@ const userSchema = new Schema<IUser>(
     completions: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
     activity: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
     announcementsSeen: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
+    questionsSeen: [{ _id: false, course: { type: Schema.Types.ObjectId, ref: "Course" }, at: { type: Date, default: Date.now } }],
   },
   { timestamps: true }
 );

@@ -222,6 +222,9 @@ export const api = {
     request<{ review: ApiReview }>(`/courses/${id}/reviews/${reviewId}/reply`, { method: "DELETE" }),
   deleteReview: (id: string) => request<ReviewSummary>(`/courses/${id}/reviews`, { method: "DELETE" }),
 
+  openQuestions: () => request<{ open: Record<string, number> }>("/courses/questions/open"),
+  answeredQuestions: () => request<{ answered: Record<string, number> }>("/courses/questions/answered"),
+  markQuestionsSeen: (id: string) => request<{ success: true }>(`/courses/${id}/questions/seen`, { method: "PUT" }),
   announcements: (id: string, page = 1) =>
     request<AnnouncementList>(`/courses/${id}/announcements${page > 1 ? `?page=${page}` : ""}`),
   markAnnouncementsSeen: (id: string) => request<{ success: true }>(`/courses/${id}/announcements/seen`, { method: "PUT" }),

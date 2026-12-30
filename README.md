@@ -137,7 +137,7 @@ All routes live under `/api/v2`. Every response is `{ success, ... }` or
 | Course builder | 🔒🧑‍🏫 `GET /courses/mine` · `POST /courses` · `PATCH/DELETE /courses/:id` · `POST /courses/:id/duplicate` · `PATCH /courses/bulk/status` |
 | Lessons | 🔒🧑‍🏫 `POST /courses/:id/lessons` · `PATCH /courses/:id/lessons/reorder` · `PATCH/DELETE /courses/:id/lessons/:lessonId` |
 | Instructor profile | `GET /instructors/:id` (public; name, join date, aggregates over published courses) |
-| Q&A | 🔒 `GET/POST /courses/:id/questions` (ask: enrolled learners; `?unanswered=1`, paged) · `DELETE /courses/:id/questions/:questionId` (asker or owner) · `PUT/DELETE /courses/:id/questions/:questionId/answer` (🧑‍🏫 owner) · `GET /courses/questions/inbox` (🧑‍🏫 own courses, `?unanswered=1`) |
+| Q&A | 🔒 `GET/POST /courses/:id/questions` (ask: enrolled learners; `?unanswered=1`, paged) · `DELETE /courses/:id/questions/:questionId` (asker or owner) · `PUT/DELETE /courses/:id/questions/:questionId/answer` (🧑‍🏫 owner) · `GET /courses/questions/inbox` (🧑‍🏫 own courses, `?unanswered=1`) · `GET /courses/questions/open` (🧑‍🏫 unanswered count per course) · `GET /courses/questions/answered` + `PUT /courses/:id/questions/seen` (learner "answered" badges) |
 | Announcements | 🔒 `GET/POST /courses/:id/announcements` (post: 🧑‍🏫 owner) · `DELETE /courses/:id/announcements/:announcementId` · `PUT /courses/:id/announcements/seen` · `GET /courses/announcements/unread` · `GET /courses/announcements/feed` |
 | Instructor insight | 🔒🧑‍🏫 `GET /courses/overview/mine` · `GET /courses/:id/roster` · `GET /courses/:id/analytics` |
 

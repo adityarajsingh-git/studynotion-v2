@@ -102,6 +102,9 @@ export default function Questions() {
     return () => { stale = true; };
   }, [id, onlyOpen, attempt]);
 
+  // Opening the page counts as reading the answers; clears the dashboard badge. Best effort.
+  useEffect(() => { api.markQuestionsSeen(id).catch(() => {}); }, [id]);
+
   async function onAsk(e: FormEvent) {
     e.preventDefault();
     setFormErr("");

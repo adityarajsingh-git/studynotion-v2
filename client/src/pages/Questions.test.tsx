@@ -20,6 +20,14 @@ const list = (rows: ApiQuestion[], o: Partial<QuestionList> = {}): QuestionList 
 });
 
 describe("Questions page", () => {
+  it("marks the Q&A as seen on open, and a failed mark does not break the page", async () => {
+    vi.spyOn(api, "questions").mockResolvedValue(list([q("a")]));
+    const seen = vi.spyOn(api, "markQuestionsSeen").mockRejectedValue(new Error("down"));
+    render();
+    expect(await screen.findByText("Question a")).toBeInTheDocument();
+    expect(seen).toHaveBeenCalledWith("c1");
+  });
+
   it("shows questions, answers and the empty state", async () => {
     vi.spyOn(api, "questions").mockResolvedValue(list([q("a", { answer: { text: "Do this", at: "2026-12-21T00:00:00Z" } }), q("b")]));
     render();

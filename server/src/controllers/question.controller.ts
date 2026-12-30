@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import { Types } from "mongoose";
 import { Course, ICourse } from "../models/Course";
 import { Question } from "../models/Question";
+import { User } from "../models/User";
+import { stampCourse } from "../utils/stamp";
 
 const notFound = (res: Response, what = "Course") => res.status(404).json({ success: false, message: `${what} not found` });
 const bad = (res: Response, message: string) => res.status(400).json({ success: false, message });
@@ -146,4 +148,40 @@ export async function questionInbox(req: Request, res: Response) {
     }),
     unanswered, page, limit, total, hasMore: page * limit < total,
   });
+}
+
+/** Unanswered question counts per course the caller owns, as `{ [courseId]: n }` (zeros omitted). */
+export async function openQuestionCounts(req: Request, res: Response) {
+  const ids = (await Course.find({ instructor: req.user!.id }).select("_id")).map((c) => c._id);
+  const rows = await Question.aggregate<{ _id: Types.ObjectId; n: number }>([
+    { $match: { course: { $in: ids }, answer: { $exists: false } } },
+    { $group: { _id: "$course", n: { $sum: 1 } } },
+  ]);
+  res.json({ success: true, open: Object.fromEntries(rows.map((r) => [String(r._id), r.n])) });
+}
+
+/**
+ * How many of the caller's own questions got an answer since they last opened that course's Q&A,
+ * as `{ [courseId]: n }`. Opening the page stamps `questionsSeen` (markQuestionsSeen), which clears it.
+ */
+export async function answeredQuestionCounts(req: Request, res: Response) {
+  const user = await User.findById(req.user!.id).select("questionsSeen");
+  const rows = await Question.aggregate<{ _id: Types.ObjectId; at: Date[] }>([
+    { $match: { author: new Types.ObjectId(req.user!.id), "answer.at": { $exists: true } } },
+    { $group: { _id: "$course", at: { $push: "$answer.at" } } },
+  ]);
+  const answered: Record<string, number> = {};
+  for (const r of rows) {
+    const seen = user?.questionsSeen?.find((e) => String(e.course) === String(r._id))?.at.getTime() ?? 0;
+    const n = r.at.filter((d) => d.getTime() > seen).length;
+    if (n > 0) answered[String(r._id)] = n;
+  }
+  res.json({ success: true, answered });
+}
+
+export async function markQuestionsSeen(req: Request, res: Response) {
+  const ctx = await courseFor(req, res, "member");
+  if (!ctx) return;
+  await stampCourse(req.user!.id, "questionsSeen", ctx.course._id);
+  res.json({ success: true });
 }
