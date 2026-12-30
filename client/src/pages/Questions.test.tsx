@@ -20,6 +20,17 @@ const list = (rows: ApiQuestion[], o: Partial<QuestionList> = {}): QuestionList 
 });
 
 describe("Questions page", () => {
+  it("starts on My questions when the URL says so, and the box reflects it", async () => {
+    const spy = vi.spyOn(api, "questions").mockResolvedValue(list([q("a", { mine: true })]));
+    vi.spyOn(api, "markQuestionsSeen").mockResolvedValue({ success: true });
+    renderWithProviders(
+      <Routes><Route path="/courses/:id/questions" element={<Questions />} /></Routes>,
+      { store: makeStore({ user: aUser(), booted: true }), route: "/courses/c1/questions?mine=1" },
+    );
+    expect(await screen.findByLabelText("My questions")).toBeChecked();
+    expect(spy).toHaveBeenCalledWith("c1", { unanswered: false, mine: true });
+  });
+
   it("lets a learner narrow to their own questions", async () => {
     const spy = vi.spyOn(api, "questions").mockResolvedValue(list([q("a", { mine: true })]));
     vi.spyOn(api, "markQuestionsSeen").mockResolvedValue({ success: true });

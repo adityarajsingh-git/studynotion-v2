@@ -86,10 +86,12 @@ export default function Questions() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [onlyOpen, setOnlyOpen] = useState(false);
-  const [onlyMine, setOnlyMine] = useState(false);
   const [body, setBody] = useState("");
   // "?lesson=" comes from the player so the ask form starts on the lesson being watched.
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  // "My questions" lives in the URL (?mine=1) so a reload or shared link keeps the filter.
+  const onlyMine = params.get("mine") === "1";
+  const setOnlyMine = (on: boolean) => setParams((p) => { const n = new URLSearchParams(p); if (on) n.set("mine", "1"); else n.delete("mine"); return n; }, { replace: true });
   const [lessonId, setLessonId] = useState(params.get("lesson") ?? "");
   const [asking, setAsking] = useState(false);
   const [formErr, setFormErr] = useState("");
